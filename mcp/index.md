@@ -1,6 +1,6 @@
 # proofbridge UX lens, the door (MCP)
 
-For agents, AI platforms and anyone doing due diligence. The page a person sees carries one line and one button; this file carries the rest.
+For agents, AI platforms and anyone doing due diligence. The page a person sees carries three steps: get an address, add it as a connector in Grok, ChatGPT or Claude, say "use the UX lens". This file carries the rest.
 
 ## What it is
 A text: the UX lens of Dennis Jansen (proofbridge.nl). An AI loads it and reads the user's material with it, in the user's own chat. The material can be any document a build will rest on: a business plan, a framework, a website, a startup plan, a research paper, an app idea.

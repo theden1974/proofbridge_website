@@ -36,6 +36,16 @@
   .addr { flex: 1; min-width: 0; font-family: var(--mono); font-size: var(--s-1); word-break: break-all; color: var(--ink); padding: .35rem 0; }
   .copy { flex: none; min-height: 44px; padding: 0 .8rem; display: inline-flex; gap: .4rem; align-items: center; background: none; color: var(--ink); border: 1px solid var(--line); border-radius: .4rem; font-family: var(--mono); font-size: var(--s-1); text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; }
   .copy.done { color: var(--paper); background: var(--ink); }
+  .steps { padding: clamp(2.5rem, 8vh, 5rem) 0 clamp(4rem, 12vh, 7rem); }
+  .steps h1 { font-weight: 500; font-size: var(--s3); line-height: 1.1; letter-spacing: -0.02em; margin: .6rem 0 2.2rem; }
+  .list { list-style: none; display: grid; gap: 2rem; max-width: 46rem; }
+  .list li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 1rem; border-top: 1px solid var(--line); padding-top: 1.4rem; }
+  .n { font-family: var(--mono); font-size: var(--s-1); color: var(--accent); border: 1px solid var(--line); border-radius: 50%; width: 2.2rem; height: 2.2rem; display: inline-flex; align-items: center; justify-content: center; }
+  .t { font-size: var(--s1); color: var(--ink); margin-bottom: .8rem; } .t strong { font-weight: 500; }
+  .ai { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .8rem; }
+  .ai button { font-family: var(--mono); font-size: var(--s-1); background: none; color: var(--ink); border: 1px solid var(--line); border-radius: 2rem; padding: .45rem 1rem; min-height: 44px; cursor: pointer; }
+  .ai button[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .path { font-family: var(--mono); font-size: var(--s-1); color: var(--ink); max-width: 44rem; }
   .how { margin-top: 1rem; color: var(--grey); font-size: var(--s-1); max-width: 44rem; }
   a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 </style>
@@ -49,17 +59,41 @@
   <a class="label" href="/">proofbridge</a>
 </header>
 
-<section class="intro" aria-labelledby="h1">
-  <h1 id="h1">A business plan, a framework, a website, a startup plan: put it through the UX lens before you build on it.</h1>
-  <p>If not guided, you are creating AI slob.</p>
-</section>
+<section class="steps" aria-labelledby="h1">
+  <span class="label">↳ the audit by my lens</span>
+  <h1 id="h1">Connect the lens</h1>
 
-<section class="ways" aria-label="Connect the lens">
-  <div class="way">
-    <p>Get your address, add it to your AI as a custom connector (no sign-in), then say in the chat: <strong>use the UX lens</strong>.</p>
-    <p><button id="get" type="button" class="btn">Get your address</button></p>
-    <div id="out" hidden><div class="addrrow"><div class="addr" id="addr"></div><button type="button" class="copy" id="copy" aria-label="Copy the address" title="Copy" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span id="copytag">Copy</span></button></div><p class="how" id="note"></p></div>
-  </div>
+  <ol class="list">
+    <li>
+      <span class="n">1</span>
+      <div>
+        <p><button id="get" type="button" class="btn">Get your address</button></p>
+        <div id="out" hidden><div class="addrrow"><div class="addr" id="addr"></div><button type="button" class="copy" id="copy" aria-label="Copy the address" title="Copy" hidden><span id="copytag">Copy</span></button></div><p class="how" id="note"></p></div>
+      </div>
+    </li>
+    <li>
+      <span class="n">2</span>
+      <div>
+        <p class="t">Add it as a connector in your AI</p>
+        <div class="ai" role="tablist" aria-label="Your AI">
+          <button type="button" role="tab" aria-selected="true" data-ai="grok">Grok</button>
+          <button type="button" role="tab" aria-selected="false" data-ai="chatgpt">ChatGPT</button>
+          <button type="button" role="tab" aria-selected="false" data-ai="claude">Claude</button>
+        </div>
+        <p class="path" data-for="grok">grok.com/connectors → New Connector → Custom → paste the address.</p>
+        <p class="path" data-for="chatgpt" hidden>Apps → Add → Add custom MCP server → paste the address → Authentication: No authentication → Create.</p>
+        <p class="path" data-for="claude" hidden>Customize → Connectors → Add custom connector → paste the address.</p>
+        <p class="how">No sign-in. The address names no one.</p>
+      </div>
+    </li>
+    <li>
+      <span class="n">3</span>
+      <div>
+        <p class="t">In your chat, say: <strong>use the UX lens</strong></p>
+        <p class="how">Then give it your material. Nothing from your chat is sent to this door.</p>
+      </div>
+    </li>
+  </ol>
 </section>
 
 </div>
@@ -70,6 +104,9 @@
   const cp = document.getElementById('copy');
   cp.onclick = async () => { const v = addr.textContent; let ok = false; try { await navigator.clipboard.writeText(v); ok = true; } catch { try { const r = document.createRange(); r.selectNodeContents(addr); const s = getSelection(); s.removeAllRanges(); s.addRange(r); ok = document.execCommand('copy'); } catch {} }
     if (ok) { const tag = document.getElementById('copytag'); cp.classList.add('done'); tag.textContent = 'Copied'; setTimeout(() => { cp.classList.remove('done'); tag.textContent = 'Copy'; }, 1200); } };
+  document.querySelectorAll('.ai button').forEach(t => t.onclick = () => {
+    document.querySelectorAll('.ai button').forEach(x => x.setAttribute('aria-selected', x === t ? 'true' : 'false'));
+    document.querySelectorAll('.path').forEach(p => p.hidden = p.dataset.for !== t.dataset.ai); });
   b.onclick = async () => { b.disabled = true;
     try { const r = await fetch(R + '/address', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client: 'page' }) }); const j = await r.json();
       if (j.ok) { addr.textContent = j.address; cp.hidden = false; note.textContent = (j.reused ? 'The latest address made for you today. ' : 'Yours. Keep it.') + (j.free_readings < 1000 ? ' ' + j.free_readings + ' readings free, then ' + j.price_sats + ' sats each over Lightning, asked in the chat.' : ' Free for now.'); out.hidden = false; }
