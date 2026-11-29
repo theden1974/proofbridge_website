@@ -18,7 +18,7 @@ The same as data: [offer.json](https://proofbridge.nl/offer.json). Updated 2026-
 - Versions: The lens is a dated version, renewed when material is added. The door's status names the version it serves and lists the fingerprint of every version it may serve. From v1 on the text is not in public source; only its fingerprint is.
 - Status: https://proofbridge-send.dennis-f79.workers.dev/mcp/status
 - Responsibility: The door's own line: "Interpret at your own risk: interpretation is the responsibility of the one creating the network or app."
-- Served on 2026-11-29: door 0.4.0, package v4, SHA-256 `a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f`
+- Served on 2026-11-29: door 0.6.0, package v4, SHA-256 `a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f`
 
 ### Observations
 - For: people and agents, to read

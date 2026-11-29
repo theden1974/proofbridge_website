@@ -26,7 +26,7 @@
       "payment": "Since door 0.6.0 (2026-11-29) the unit is a session: the first load on an address opens a 24-hour window; loads inside it are the same session. The start is liberal and measured by use: no payment is asked yet (the status reports free_sessions 1000000 and, under ledger.by_use, how many sessions and loads addresses make). When payment opens, a session past the free ones is answered with payment_required and a Lightning invoice; one payment opens a number of sessions, all three given in the status.",
       "status": "https://proofbridge-send.dennis-f79.workers.dev/mcp/status",
       "served_now": {
-        "door": "0.4.0",
+        "door": "0.6.0",
         "package": "v4",
         "sha256": "a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f",
         "read_on": "2026-11-29"
