@@ -24,7 +24,13 @@
         "published": "2026-11-29T22:04:47Z",
         "kind": 30023
       },
-      "bitcoin_timestamp": "pending: OpenTimestamps proof of the record file"
+      "bitcoin_timestamp": {
+        "ots": "https://proofbridge.nl/proof/record-ux-lens-v4.md.ots",
+        "stamped_sha256": "1aed55053d67b26c3e869d8f3fbd259bc12ed94d006730006d75edf4e414c514",
+        "made": "2026-11-29",
+        "state": "submitted to OpenTimestamps calendars (alice, bob, finney); anchored in a Bitcoin block within hours; the .ots here is the first form and is upgraded once anchored",
+        "check": "opentimestamps.org: drop the record file and this .ots"
+      }
     }
   ],
   "how_to_check": "https://proofbridge.nl/proof/"
