@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to check · proofbridge</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --paper: #111014; --ink: hsl(45, 20%, 94%); --grey: hsl(240, 5%, 66%); --line: hsl(240, 5%, 22%); color-scheme: dark;
+    --s-1: clamp(0.8rem, 0.76rem + 0.2vw, 0.9rem); --s0: clamp(1rem, 0.95rem + 0.25vw, 1.15rem); --s1: clamp(1.25rem, 1.19rem + 0.31vw, 1.5rem); --s3: clamp(1.95rem, 1.6rem + 1.2vw, 2.6rem);
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+  html { background: var(--paper); color: var(--ink); }
+  body { font-family: "DM Sans", system-ui, -apple-system, Helvetica, sans-serif; font-weight: 300; font-size: var(--s0); line-height: 1.55; }
+  .wrap { max-width: 46rem; margin: 0 auto; padding: clamp(3rem, 10vh, 6rem) clamp(1rem, 4vw, 3rem) 6rem; }
+  .label { font-family: var(--mono); font-size: var(--s-1); letter-spacing: .06em; text-transform: uppercase; color: var(--grey); }
+  h1 { font-weight: 500; font-size: var(--s3); line-height: 1.1; letter-spacing: -.02em; margin: .6rem 0 1.2rem; }
+  .lead { font-size: var(--s1); color: var(--grey); margin-bottom: 2.4rem; max-width: 36ch; }
+  ol { list-style: none; counter-reset: s; border-top: 1px solid var(--line); }
+  li { counter-increment: s; padding: 1.4rem 0; border-bottom: 1px solid var(--line); }
+  li::before { content: counter(s); font-family: var(--mono); font-size: var(--s-1); color: var(--grey); display: block; margin-bottom: .4rem; }
+  h2 { font-size: var(--s0); font-weight: 500; margin-bottom: .5rem; }
+  p { max-width: 60ch; } p + p { margin-top: .6rem; }
+  code { font-family: var(--mono); font-size: var(--s-1); word-break: break-all; color: var(--ink); }
+  a { color: var(--ink); }
+  .foot { margin-top: 2.4rem; color: var(--grey); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="label">proofbridge · knowledge signature</span>
+  <h1>How to check</h1>
+  <p class="lead">Not your keys, not your knowledge. Nothing here asks to be trusted; every claim can be checked.</p>
+  <ol>
+    <li><h2>What it is</h2>
+      <p>Every piece of knowledge has a fingerprint: the SHA-256 of its text. The lens names its fingerprint in every load. The list of records is <a href="/knowledge.json">knowledge.json</a>; each record names the one before it.</p></li>
+    <li><h2>Who stands behind it</h2>
+      <p>Each record is posted as a Nostr article, signed with the key of Dennis Jansen. This domain names that key for <code>dennis@proofbridge.nl</code> in <a href="/.well-known/nostr.json">/.well-known/nostr.json</a>:</p>
+      <p><code>npub1lcr4p5a6e6x7x7h0p92rgr8h0qzmms7k939mhtt4gujwd3uy2juqttahk0</code></p></li>
+    <li><h2>When it existed</h2>
+      <p>Each record file carries a Bitcoin timestamp (OpenTimestamps). It proves the record existed at that moment, secured by Bitcoin's proof of work. Check it at opentimestamps.org with the record file and its .ots file.</p></li>
+    <li><h2>What stays private</h2>
+      <p>The proof of fact behind a version stays in the back end. Only its fingerprint is published, so it can later be shown unchanged without being shown now.</p></li>
+  </ol>
+  <p class="foot">First record: <a href="/proof/record-ux-lens-v4.md">UX lens v4</a>.</p>
+</div>
+</body>
+</html>

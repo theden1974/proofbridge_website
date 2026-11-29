@@ -1,0 +1,7 @@
+/.well-known/nostr.json
+  Access-Control-Allow-Origin: *
+  Content-Type: application/json; charset=utf-8
+
+/knowledge.json
+  Access-Control-Allow-Origin: *
+  Content-Type: application/json; charset=utf-8

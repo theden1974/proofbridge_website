@@ -1,0 +1,26 @@
+{
+  "_note": "The knowledge signature of Dennis Jansen (his 2026-11-29 21:38: not your keys, not your knowledge). Every record: the fingerprint of what it is about, the previous one, a Nostr article signed by the key below, and a Bitcoin timestamp (OpenTimestamps) of the record file. Records are added in order; each names the one before.",
+  "signer": {
+    "name": "Dennis Jansen",
+    "nip05": "dennis@proofbridge.nl",
+    "npub": "npub1lcr4p5a6e6x7x7h0p92rgr8h0qzmms7k939mhtt4gujwd3uy2juqttahk0",
+    "pubkey_hex": "fe0750d3bace8de37aef0954340cf77805bdc3d62c4bbbad754724e6c78454b8",
+    "check": "https://proofbridge.nl/.well-known/nostr.json names this key for dennis@proofbridge.nl"
+  },
+  "records": [
+    {
+      "id": "ux-lens-v4",
+      "title": "Knowledge record: UX lens v4",
+      "about_sha256": "a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f",
+      "previous_sha256": "031bcd5e99a2fce0d7b3626db6609f0e260382f4444b219f84d5c1ce943afe4e",
+      "committed": "2026-11-25",
+      "note": "The first versioned CD (format 1).",
+      "proof_sha256": null,
+      "record_file": "https://proofbridge.nl/proof/record-ux-lens-v4.md",
+      "record_file_sha256": "1aed55053d67b26c3e869d8f3fbd259bc12ed94d006730006d75edf4e414c514",
+      "nostr_article": "pending: to be posted from the key above",
+      "bitcoin_timestamp": "pending: OpenTimestamps proof of the record file"
+    }
+  ],
+  "how_to_check": "https://proofbridge.nl/proof/"
+}
