@@ -104,6 +104,12 @@
 
 </div>
 <script>
+// where this visitor came from, for the door's count per source (his 2026-11-29 21:38: "what can be measured needs to be measured"):
+// the ?from= tag of the link they followed, else the host of the page that sent them. Nothing else, nothing personal.
+const SRC = (() => { let f = '', r = ''; try { f = (new URLSearchParams(location.search).get('from') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30); } catch {}
+  try { r = document.referrer ? new URL(document.referrer).hostname.toLowerCase().replace(/^www\./, '').slice(0, 60) : ''; } catch {}
+  if (r === location.hostname.replace(/^www\./, '')) r = ''; return 'page' + (f ? '|from=' + f : '') + (r ? '|ref=' + r : ''); })();
+
 (() => {
   const R = 'https://proofbridge-send.dennis-f79.workers.dev/mcp';
   const b = document.getElementById('get'), out = document.getElementById('out'), addr = document.getElementById('addr'), note = document.getElementById('note');
@@ -114,7 +120,7 @@
     document.querySelectorAll('.ai button').forEach(x => x.setAttribute('aria-selected', x === t ? 'true' : 'false'));
     document.querySelectorAll('.path').forEach(p => p.hidden = p.dataset.for !== t.dataset.ai); });
   b.onclick = async () => { b.disabled = true;
-    try { const r = await fetch(R + '/address', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client: 'page' }) }); const j = await r.json();
+    try { const r = await fetch(R + '/address', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client: SRC }) }); const j = await r.json();
       if (j.ok) { addr.textContent = j.address; cp.hidden = false; note.textContent = (j.reused ? 'The latest address made for you today. ' : 'Yours. Keep it.') + (j.free_sessions < 1000 && j.price_eur ? ' ' + j.free_sessions + ' sessions free, then €' + j.price_eur + ' for ' + j.sessions_per_payment + ' more, in sats over Lightning.' : ' Free for now.'); out.hidden = false; }
       else { note.textContent = j.detail || j.error; out.hidden = false; }
     } catch { note.textContent = 'The door did not answer.'; out.hidden = false; }

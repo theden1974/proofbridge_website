@@ -26,7 +26,7 @@ import { makeInvoice, lookup } from './pay.js';
 import { satsFor } from './rate.js';
 
 const PROTO = '2025-06-18';
-const DOOR_VERSION = '0.8.0';
+const DOOR_VERSION = '0.8.1';
 // What this door may serve: the fingerprint of every version, public, so the history of this file shows what was committed to and when.
 // Each version carries its change note and, where given, the SHA-256 of its back-end proof of fact (his 2026-11-29 20:30:
 // "a change note in every version. Due diligence and proof of fact"). The proof stays in the back end; its hash is public here, before serving.
@@ -35,7 +35,7 @@ const COMMITMENTS = [
   { version: 'v4', sha256: 'a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f', committed: '2026-11-25', where: 'the door\'s sealed place; the text is not public', note: 'The first versioned CD (format 1).', proof_sha256: null },
 ];
 const MAX_BODY = 120_000, MAX_BATCH = 4, MAX_READING = 40_000;
-const PAGE = 'https://proofbridge.nl/mcp/';
+const PAGE = 'https://proofbridge.nl/mcp/?from=door';
 const SOURCE = 'https://github.com/theden1974/proofbridge_website/tree/main/worker/src';
 const ABOUT = {
   purpose: 'A business plan, a framework, a website, a startup plan: put it through the UX lens before you build on it. If not guided, you are creating AI slob.',
@@ -211,7 +211,7 @@ async function addressDoor(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type' } });
   if (request.method !== 'POST') return json(405, { ok: false, error: 'method', how: 'POST {} here; the answer holds your address.' }, cors);
   if (!env.LEDGER) return json(503, { ok: false, error: 'not_available' }, cors);
-  let client = ''; try { const raw = await request.text(); if (raw.length < 2000) client = clean((JSON.parse(raw || '{}') || {}).client, 80); } catch {}
+  let client = ''; try { const raw = await request.text(); if (raw.length < 2000) client = clean((JSON.parse(raw || '{}') || {}).client, 100).toLowerCase().replace(/[^a-z0-9|=.:-]/g, ''); } catch {}
   const ip = request.headers.get('cf-connecting-ip') || 'unknown';
   let r; try { r = await env.LEDGER.getByName('ledger').mint(ip, client, Number(env.ADDRESSES_PER_DAY || 3)); } catch { return json(503, { ok: false, error: 'not_available' }, cors); }
   if (!r.ok) return json(429, r, { ...cors, 'retry-after': '3600' });

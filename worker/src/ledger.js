@@ -150,6 +150,20 @@ export class LensLedger extends DurableObject {
   markMailed(id, ok) { this.sql.exec(`UPDATE returns SET mailed=? WHERE id=?`, ok ? 1 : 0, id); if (!ok) this.event('', 'mail_failed', id); }
   returnsSince(key, ms) { return this.sql.exec(`SELECT COUNT(*) AS n FROM returns WHERE key=? AND ts>?`, key, Date.now() - ms).one().n; }
 
+  // per source (his 21:38): which link brought the addresses, and what they did. Aggregate only, from the client field the page sends
+  // ('page|from=<tag>|ref=<host>'); addresses made before 2026-11-29 22:30 carry only 'page'.
+  bySource() {
+    const rows = this.sql.exec(`SELECT client, sessions, frames, paid_sats, credits FROM addresses WHERE sandbox=0`).toArray();
+    const out = {};
+    for (const r of rows) {
+      const c = String(r.client || ''), f = (c.match(/from=([a-z0-9-]+)/) || [])[1], h = (c.match(/ref=([a-z0-9.-]+)/) || [])[1];
+      const k = f ? 'from ' + f : h ? 'ref ' + h : c === 'page' ? 'page, before tags' : c.startsWith('page') ? 'page, direct' : (c || 'unknown');
+      const o = out[k] || (out[k] = { addresses: 0, used: 0, came_back: 0, sessions: 0, loads: 0, paid_sats: 0 });
+      o.addresses++; if (r.frames > 0) o.used++; if (r.sessions > 1) o.came_back++; o.sessions += r.sessions || 0; o.loads += r.frames || 0; o.paid_sats += r.paid_sats || 0;
+    }
+    return out;
+  }
+
   // public: alive and aggregate counts, nothing per client
   status() {
     const now = Date.now(), d1 = now - DAY, d7 = now - 7 * DAY;
@@ -164,6 +178,7 @@ export class LensLedger extends DurableObject {
       unpaid_frames: { week: c('frame_unpaid', d7) },
       sandbox_frames: { week: c('frame_sandbox', d7), all: c('frame_sandbox', 0) },
       by_use: { public: this.usage('frame'), sandbox: this.usage('frame_sandbox') },
+      by_source: this.bySource(),
       agent_loads: { week: c('frame_agent', d7), all: c('frame_agent', 0) },
       agent_paid_sats: this.sql.exec(`SELECT COALESCE(SUM(sats),0) AS s FROM invoices WHERE key='l402' AND used=1`).one().s,
       refused: this.counters(),
