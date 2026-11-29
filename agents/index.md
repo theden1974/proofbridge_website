@@ -5,8 +5,8 @@ proofbridge.nl carries the UX lens of Dennis Jansen: a text a person loads into 
 The same as data: [offer.json](https://proofbridge.nl/offer.json). Updated 2026-11-29.
 
 ## For agents
-- Status: one door, closed, since 2026-11-24.
-- A door for a sealed knowledge package for agents exists and reports its own state: https://proofbridge-send.dennis-f79.workers.dev/layer . On 2026-11-24 it answered closed: its sealed place is empty. While closed it makes no invoice and takes nothing. When open, that same answer carries the due diligence, the terms and the commitment (SHA-256) of the package. Apart from it, nothing here is sold to or answered for an agent: the lens door is called by a person's AI inside that person's chat, on that person's word, and the contact form on the pages is for people.
+- Status: one door, open, pay first, since 2026-11-29.
+- Door: https://proofbridge-send.dennis-f79.workers.dev/lens . L402: GET answers 402 with WWW-Authenticate: L402 macaroon="...", invoice="..."; pay the invoice, then GET again with Authorization: L402 <macaroon>:<preimage>. One payment, one load. No free load. Price: EUR 0.30 per load, invoiced in sats at the day's rate. What: The same UX lens text and fingerprint as the person door: patterns from field work with their tests and the text they came from, and the form of a reading. For the owner: Intelligence and reasoning are the platform. All the skills in the world can't make the AI aware of the real world. Put it through the UX lens before you build on it. If not guided, you are creating AI slob. The earlier agent package door (/layer) stays closed; it was committed to a package withdrawn on 2026-11-24.
 
 ## What exists
 ### UX lens
@@ -14,11 +14,11 @@ The same as data: [offer.json](https://proofbridge.nl/offer.json). Updated 2026-
 - What: A text: the UX lens of Dennis Jansen, his patterns with their tests, the field text that belongs to them, and the form of a reading. The door's own line to people: "A business plan, a framework, a website, a startup plan: put it through the UX lens before you build on it. If not guided, you are creating AI slob."
 - How: The person gets an address through the button 'Connect the UX lens to your AI chat (MCP)' on https://interactiondesign.nl/ or https://proofbridge.nl/, adds it to their AI as a custom connector (no sign-in), and says in the chat: use the UX lens.
 - What travels: No material, quotes or readings from the chat: the door has no tool that takes them. The call that loads the lens returns its text with version and fingerprint; after a payment that call carries the payment hash. The door records that an address was made and when the lens was loaded. The reading is written by the person's own AI.
-- Payment: Since door 0.6.0 (2026-11-29) the unit is a session: the first load on an address opens a 24-hour window; loads inside it are the same session. The start is liberal and measured by use: no payment is asked yet (the status reports free_sessions 1000000 and, under ledger.by_use, how many sessions and loads addresses make). When payment opens, a session past the free ones is answered with payment_required and a Lightning invoice; one payment opens a number of sessions, all three given in the status.
+- Payment: Since door 0.7.0 (2026-11-29): the unit is a session, the first load on an address opens a 24-hour window and loads inside it are the same session. The first 10 sessions per address are free. After that, one payment of EUR 3 opens 10 more sessions; it is invoiced in sats over Lightning at the day's rate, shown in the chat by the person's AI, and paid from any Lightning wallet. The door's status gives the numbers (free_sessions, sessions_per_payment, price_eur, session_hours).
 - Versions: The lens is a dated version, renewed when material is added. The door's status names the version it serves and lists the fingerprint of every version it may serve. From v1 on the text is not in public source; only its fingerprint is.
 - Status: https://proofbridge-send.dennis-f79.workers.dev/mcp/status
 - Responsibility: The door's own line: "Interpret at your own risk: interpretation is the responsibility of the one creating the network or app."
-- Served on 2026-11-29: door 0.6.0, package v4, SHA-256 `a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f`
+- Served on 2026-11-29: door 0.7.0, package v4, SHA-256 `a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f`
 
 ### Observations
 - For: people and agents, to read
@@ -70,4 +70,4 @@ Field experience: elderly care, healthcare, government and public services, digi
 - `payment_required`: The door's answer when a reading has to be paid first: it carries a Lightning invoice in sats (1 sat = 0.00000001 bitcoin).
 - `commitment`: The SHA-256 of a package that is not public, published before anyone pays, so what arrives can be checked against it.
 
-The UX lens door is open to people, through their own AI. The door for agents reports itself closed. The review by mail ended on 2026-11-24. Contact: ask@proofbridge.nl, read by Dennis Jansen. A mail there is a mail to a person, not a request under a contract.
+The UX lens door is open to people, through their own AI: 10 free sessions per address, then EUR 3 for 10 more, in sats. The door for agents (/lens) is open, pay first, EUR 0.30 per load in sats. The review by mail ended on 2026-11-24. Contact: ask@proofbridge.nl, read by Dennis Jansen. A mail there is a mail to a person, not a request under a contract.

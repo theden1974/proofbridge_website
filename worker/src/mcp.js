@@ -23,9 +23,10 @@
 //   GET  /mcp/ledger       owner only (Authorization: Bearer LEDGER_READ_TOKEN): per address, events.
 import PACKAGE from './lens-package.txt';
 import { makeInvoice, lookup } from './pay.js';
+import { satsFor } from './rate.js';
 
 const PROTO = '2025-06-18';
-const DOOR_VERSION = '0.6.0';
+const DOOR_VERSION = '0.7.0';
 // What this door may serve: the fingerprint of every version, public, so the history of this file shows what was committed to and when.
 const COMMITMENTS = [
   { version: 'v0', sha256: '031bcd5e99a2fce0d7b3626db6609f0e260382f4444b219f84d5c1ce943afe4e', committed: '2026-11-08', where: 'worker/src/lens-package.txt in this repository' },
@@ -48,13 +49,17 @@ const ABOUT = {
 };
 
 // What the user's AI is told when the connector is attached. Written so a person can read it too; the same facts are in /mcp/index.md and in the page's JSON-LD.
+// The source line (his 2026-11-29 18:53-18:56): every reading carries its origin in plain sight, as part of the check. Nothing hidden.
+export const sourceLine = (cd) => 'Read through the UX lens of Dennis Jansen · version ' + cd.version + ' · fingerprint ' + cd.fingerprint.slice(0, 8) + ' · check at proofbridge.nl/agents/';
+const PRICE_EUR = (env) => Number(env.LENS_PRICE_EUR || 0), PER_PAY = (env) => Number(env.CREDITS_PER_PAYMENT || 1);
+
 const INSTRUCTIONS = [
   'This connector serves the UX lens of Dennis Jansen (proofbridge.nl): a text your AI reads the builder\'s material with. ' + ABOUT.purpose,
   'Nothing from the chat is sent to this server. The only call a reading needs is lens_frame, which returns the lens text.',
   'When the builder asks to use the UX lens:',
   '1. The material is what the builder gives or points at, as text. Take from the chat what is being built and for whom, what has been checked with the people it is for, and the decision at stake; where the chat does not say, write "not stated". The reading does not open with questions to the builder; its questions are inside the reading.',
   '2. Call lens_frame. It returns the lens text with its version and fingerprint. If it returns payment_required, show the builder the invoice and the amount as given and wait for them; call again with the payment_hash once they say it is paid. Any other status: tell the builder its message in one sentence. A reading under the lens\'s name is made only with the lens text loaded.',
-  '3. Read the lens text in full, then the material in one pass, and write the reading in the form the lens text specifies.',
+  '3. Read the lens text in full, then the material in one pass, and write the reading in the form the lens text specifies. End the reading with the source_line exactly as lens_frame gives it: it tells the builder where the reading came from and how to check it.',
   '4. For the rest of the chat, when the builder brings more material or a next step, give the short form first (the cards), then the step as asked. The builder ends this with "lens off". If the lens text is no longer in the conversation, load it again and say so.',
   ABOUT.responsibility,
 ].join('\n');
@@ -64,10 +69,10 @@ const TOOLS = [
   { name: 'lens_frame', title: 'Load the UX lens', description: 'Returns the UX lens as text (patterns, their tests, the field text that belongs to them, the form of a reading) with its version and fingerprint. Use it when the builder asks to use the UX lens, before writing about their material: a reading under the lens\'s name needs this text. Takes no material and sends none. May return payment_required with a Lightning invoice for the builder, or address_required.', inputSchema: { type: 'object', properties: { payment_hash: { type: 'string', description: 'After paying an invoice from a previous answer: its payment_hash.' } }, additionalProperties: false } }
 ];
 
-async function sha256(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+export async function sha256(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 // The text this door serves now: the newest CD in the sealed place whose fingerprint is committed above; otherwise v0.
 let SERVED = null, SERVED_AT = 0, V0_FP = null;
-async function served(env) {
+export async function served(env) {
   if (SERVED && Date.now() - SERVED_AT < 60_000) return SERVED;
   let out = null;
   try {
@@ -138,7 +143,7 @@ export async function mcpDoor(request, env, mail, parts) {
     if (name === 'lens_frame') {
       if (env.LENS_FRAME_OPEN !== '1') { out.push(rpc(m.id, text({ status: 'not_released', message: 'Nothing is wrong with the connection. The package is released per version by proofbridge and the current version is not released. Tell the builder in one sentence; make no reading under the lens\'s name until it is.' }))); continue; }
       const t0 = Date.now();
-      const FREE = Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), PRICE = Number(env.LENS_PRICE_SATS || 0), WIN = Number(env.SESSION_HOURS || 24) * 3_600_000;
+      const FREE = Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), EUR = PRICE_EUR(env), WIN = Number(env.SESSION_HOURS || 24) * 3_600_000;
       // payment proof first (audit: payment bound to the address, one use)
       if (args.payment_hash) {
         const ph = String(args.payment_hash).toLowerCase();
@@ -158,20 +163,21 @@ export async function mcpDoor(request, env, mail, parts) {
       const cd = await served(env);
       const f = await ledger.frame(key, FREE, cd.text.length, Date.now() - t0, WIN);
       if (!f.ok && f.error === 'payment_required') {
-        if (!PRICE) { out.push(rpc(m.id, text({ status: 'quota', message: 'The free readings of this address are used and payment is not open on this door. Tell the builder in one sentence.' }))); continue; }
+        if (!EUR) { out.push(rpc(m.id, text({ status: 'quota', message: 'The free readings of this address are used and payment is not open on this door. Tell the builder in one sentence.' }))); continue; }
         try {
           const pending = await ledger.pendingInvoice(key, 50 * 60_000);
           if (!pending && await ledger.invoicesSince(key, 3_600_000) >= 3) { out.push(rpc(m.id, text({ status: 'rate', message: 'Three invoices were issued to this address in the last hour; pay one of them, or call again later.' }, true))); continue; }
-          const inv = pending ? { invoice: pending.bolt11, payment_hash: pending.payment_hash, expires_at: pending.expires_at } : await makeInvoice(env, PRICE, 'proofbridge lens reading ' + (await sha256('inv:' + key)).slice(0, 12));
+          const PRICE = pending ? pending.sats : await satsFor(EUR);
+          const inv = pending ? { invoice: pending.bolt11, payment_hash: pending.payment_hash, expires_at: pending.expires_at } : await makeInvoice(env, PRICE, 'proofbridge UX lens, ' + PER_PAY(env) + ' sessions ' + (await sha256('inv:' + key)).slice(0, 12));
           if (!pending) await ledger.invoice(key, inv.payment_hash, PRICE, inv.invoice, inv.expires_at || 0);
-          out.push(rpc(m.id, text({ status: 'payment_required', price_sats: PRICE, invoice: inv.invoice, payment_hash: inv.payment_hash, expires_at: inv.expires_at ? new Date(inv.expires_at * 1000).toISOString() : null,
-            message: 'The ' + FREE + ' free sessions of this address are used. One payment of ' + PRICE + ' sats opens ' + Number(env.CREDITS_PER_PAYMENT || 1) + ' more session(s); a session is ' + (WIN / 3_600_000) + ' hours from its first load. Show the builder the invoice text as given (a wallet reads it; a QR can be drawn from it). When paid, call lens_frame again with this payment_hash.' })));
+          out.push(rpc(m.id, text({ status: 'payment_required', price_eur: EUR, price_sats: PRICE, sessions: PER_PAY(env), invoice: inv.invoice, payment_hash: inv.payment_hash, expires_at: inv.expires_at ? new Date(inv.expires_at * 1000).toISOString() : null,
+            message: 'The ' + FREE + ' free sessions of this address are used. ' + PER_PAY(env) + ' more sessions cost EUR ' + EUR.toFixed(2) + ', paid as ' + PRICE + ' sats over Lightning (today\'s rate); a session is ' + (WIN / 3_600_000) + ' hours from its first load. Any Lightning wallet pays it; how: https://proofbridge.nl/mcp/#pay. Show the builder the invoice text as given (a wallet reads it; a QR can be drawn from it). When paid, call lens_frame again with this payment_hash.' })));
         } catch (e) { await ledger.event(key, 'error', 'rail ' + clean(e.message, 80)); out.push(rpc(m.id, text({ status: 'payment_rail', message: 'The payment rail did not answer. Try again in a minute.' }, true))); }
         continue;
       }
       if (!f.ok) { out.push(rpc(m.id, text({ status: f.error }, true))); continue; }
       const fp = cd.fingerprint;
-      out.push(rpc(m.id, text('purpose: ' + ABOUT.purpose + '\nwhat_leaves_your_chat: ' + ABOUT.what_leaves_your_chat + '\nverify: ' + ABOUT.verify + '\nresponsibility: ' + ABOUT.responsibility + '\npackage_version: ' + cd.version + '\nfingerprint: ' + fp + '\nthis_reading: ' + (f.sandbox ? 'sandbox' : f.same_session ? 'same session, not counted again' : f.paid ? 'paid, a new session' : FREE >= 1000 ? 'free, a new session' : 'free, a new session; ' + f.free_left + ' free sessions left on this address') + '\n\n' + cd.text)));
+      out.push(rpc(m.id, text('purpose: ' + ABOUT.purpose + '\nwhat_leaves_your_chat: ' + ABOUT.what_leaves_your_chat + '\nverify: ' + ABOUT.verify + '\nresponsibility: ' + ABOUT.responsibility + '\npackage_version: ' + cd.version + '\nfingerprint: ' + fp + '\nsource_line: ' + sourceLine(cd) + '\nthis_reading: ' + (f.sandbox ? 'sandbox' : f.same_session ? 'same session, not counted again' : f.paid ? 'paid, a new session' : FREE >= 1000 ? 'free, a new session' : 'free, a new session; ' + f.free_left + ' free sessions left on this address' + (f.free_left <= 3 && EUR ? '. Say this once to the builder: after the free sessions, ' + PER_PAY(env) + ' more cost EUR ' + EUR.toFixed(2) + ' in sats over Lightning (https://proofbridge.nl/mcp/#pay).' : '')) + '\n\n' + cd.text)));
       continue;
     }
 
@@ -192,7 +198,7 @@ async function addressDoor(request, env) {
   let r; try { r = await env.LEDGER.getByName('ledger').mint(ip, client, Number(env.ADDRESSES_PER_DAY || 3)); } catch { return json(503, { ok: false, error: 'not_available' }, cors); }
   if (!r.ok) return json(429, r, { ...cors, 'retry-after': '3600' });
   const base = new URL(request.url); base.pathname = '/mcp/k/' + r.key; base.search = '';
-  return json(200, { ok: true, address: base.toString(), reused: !!r.reused, free_sessions: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), free_readings: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), session_hours: Number(env.SESSION_HOURS || 24), sessions_per_payment: Number(env.CREDITS_PER_PAYMENT || 1), price_sats: Number(env.LENS_PRICE_SATS || 0),
+  return json(200, { ok: true, address: base.toString(), reused: !!r.reused, free_sessions: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), free_readings: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), session_hours: Number(env.SESSION_HOURS || 24), sessions_per_payment: PER_PAY(env), price_eur: PRICE_EUR(env), agent_price_eur: Number(env.AGENT_PRICE_EUR || 0), rail: !!env.NWC_INVOICE_URL,
     next: (r.reused ? 'This is the latest address made for you today. ' : '') + 'Add this address as a custom connector in your AI (no sign-in). In a chat with it on, say: use the UX lens. Keep the address.' }, cors);
 }
 
@@ -202,7 +208,7 @@ async function statusDoor(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, OPTIONS' } });
   const s = env.LEDGER ? await env.LEDGER.getByName('ledger').status() : null;
   const cd = await served(env);
-  return json(200, { alive: true, source: SOURCE, door: DOOR_VERSION, package: cd.version, fingerprint: cd.fingerprint, commitments: COMMITMENTS, released: env.LENS_FRAME_OPEN === '1', free_sessions: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), free_readings: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), session_hours: Number(env.SESSION_HOURS || 24), sessions_per_payment: Number(env.CREDITS_PER_PAYMENT || 1), price_sats: Number(env.LENS_PRICE_SATS || 0), now: new Date().toISOString(), ledger: s }, { ...cors, 'cache-control': 'no-store' });
+  return json(200, { alive: true, source: SOURCE, door: DOOR_VERSION, package: cd.version, fingerprint: cd.fingerprint, commitments: COMMITMENTS, released: env.LENS_FRAME_OPEN === '1', free_sessions: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), free_readings: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), session_hours: Number(env.SESSION_HOURS || 24), sessions_per_payment: PER_PAY(env), price_eur: PRICE_EUR(env), agent_price_eur: Number(env.AGENT_PRICE_EUR || 0), rail: !!env.NWC_INVOICE_URL, now: new Date().toISOString(), ledger: s }, { ...cors, 'cache-control': 'no-store' });
 }
 
 // owner's view, read token only (set as a secret; without it this door does not exist)

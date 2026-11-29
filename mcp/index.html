@@ -96,6 +96,12 @@
   </ol>
 </section>
 
+<section id="pay" class="steps">
+  <h2>Paying</h2>
+  <p class="how">The first 10 sessions on your address are free. A session is 24 hours from the first time your AI loads the lens; everything you do in those 24 hours counts as one.</p>
+  <p class="how">After that, 10 more sessions cost €3. Your AI shows a Lightning invoice in the chat, in sats at the day's rate. Any Lightning wallet pays it: open the wallet, scan or paste the invoice, confirm. Then tell your AI it is paid and the reading continues.</p>
+</section>
+
 </div>
 <script>
 (() => {
@@ -109,7 +115,7 @@
     document.querySelectorAll('.path').forEach(p => p.hidden = p.dataset.for !== t.dataset.ai); });
   b.onclick = async () => { b.disabled = true;
     try { const r = await fetch(R + '/address', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client: 'page' }) }); const j = await r.json();
-      if (j.ok) { addr.textContent = j.address; cp.hidden = false; note.textContent = (j.reused ? 'The latest address made for you today. ' : 'Yours. Keep it.') + (j.free_readings < 1000 ? ' ' + j.free_readings + ' readings free, then ' + j.price_sats + ' sats each over Lightning, asked in the chat.' : ' Free for now.'); out.hidden = false; }
+      if (j.ok) { addr.textContent = j.address; cp.hidden = false; note.textContent = (j.reused ? 'The latest address made for you today. ' : 'Yours. Keep it.') + (j.free_sessions < 1000 && j.price_eur ? ' ' + j.free_sessions + ' sessions free, then €' + j.price_eur + ' for ' + j.sessions_per_payment + ' more, in sats over Lightning.' : ' Free for now.'); out.hidden = false; }
       else { note.textContent = j.detail || j.error; out.hidden = false; }
     } catch { note.textContent = 'The door did not answer.'; out.hidden = false; }
     b.disabled = false; };

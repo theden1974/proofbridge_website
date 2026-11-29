@@ -3,12 +3,14 @@
 //           HIRE_TO; only the origins in HIRE_ORIGINS; honeypot; rate limited; nothing stored.
 //   /mcp    the lens as a seat (MCP, Streamable HTTP): per-client addresses, counted in the LensLedger (Durable Object), see mcp.js.
 //   /layer  the agent layer: a sealed knowledge package, pay first, then load; closed while its sealed place is empty, see layer.js.
+//   /lens   the agent door: pay first per load (L402), EUR 0.30 in sats at the day's rate; see agent.js.
 //   /mcpsandbox  on interactiondesign.nl only, behind Cloudflare Access (email code): his own test addresses, never counted or charged. See sandbox.js.
 //   /agent, /person, /   closed 2026-11-24 (the review by mail ended): 410.
 import { WorkerMailer } from 'worker-mailer';
 import { mcpDoor } from './mcp.js';
 import { layerDoor } from './layer.js';
 import { sandboxDoor } from './sandbox.js';
+import { agentDoor } from './agent.js';
 export { LensLedger } from './ledger.js';
 
 const MAX_BYTES = 60_000;
@@ -86,6 +88,7 @@ export default {
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
     if (path === '/mcp' || path.startsWith('/mcp/')) return mcpDoor(request, env, mail, path.split('/').slice(2).filter(Boolean));
     if (path === '/mcpsandbox' || path.startsWith('/mcpsandbox/')) return sandboxDoor(request, env, path.split('/').slice(2).filter(Boolean));
+    if (path === '/lens') return agentDoor(request, env);
     if (path === '/hire') return hireDoor(request, env);
     if (path === '/layer' || path.startsWith('/layer/')) return layerDoor(request, env, path.split('/').slice(2).filter(Boolean));
     return closedDoor(request);

@@ -32,6 +32,22 @@ export class LensLedger extends DurableObject {
     try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN sessions INTEGER DEFAULT 0`); } catch {}
   }
 
+  // the agent door's signing key: made once here, never leaves the ledger except to the worker that signs and checks tokens
+  l402Key() {
+    let r = this.sql.exec(`SELECT v FROM meta WHERE k='l402key'`).toArray();
+    if (!r.length) { this.sql.exec(`INSERT INTO meta VALUES ('l402key', ?)`, [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('')); r = this.sql.exec(`SELECT v FROM meta WHERE k='l402key'`).toArray(); }
+    return r[0].v;
+  }
+  // one payment, one load
+  redeemAgent(payment_hash) {
+    const r = this.sql.exec(`SELECT * FROM invoices WHERE payment_hash=? AND key='l402'`, payment_hash).toArray();
+    if (!r.length) return { ok: false, error: 'unknown' };
+    if (r[0].used) return { ok: false, error: 'used' };
+    this.sql.exec(`UPDATE invoices SET used=1 WHERE payment_hash=?`, payment_hash);
+    this.event('', 'frame_agent', r[0].sats + ' sats');
+    return { ok: true };
+  }
+
   // one sandbox address per invited person (the login's email), given again on each visit; a switched-off one is replaced
   mintSandbox(email) {
     const who = 'sandbox:' + String(email || '').toLowerCase().slice(0, 120);
@@ -145,6 +161,8 @@ export class LensLedger extends DurableObject {
       unpaid_frames: { week: c('frame_unpaid', d7) },
       sandbox_frames: { week: c('frame_sandbox', d7), all: c('frame_sandbox', 0) },
       by_use: { public: this.usage('frame'), sandbox: this.usage('frame_sandbox') },
+      agent_loads: { week: c('frame_agent', d7), all: c('frame_agent', 0) },
+      agent_paid_sats: this.sql.exec(`SELECT COALESCE(SUM(sats),0) AS s FROM invoices WHERE key='l402' AND used=1`).one().s,
       refused: this.counters(),
       paid_sats: this.sql.exec(`SELECT COALESCE(SUM(paid_sats),0) AS s FROM addresses`).one().s,
       last_frame: lastFrame ? new Date(lastFrame).toISOString().slice(0, 16) + 'Z' : null,
