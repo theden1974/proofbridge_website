@@ -18,7 +18,12 @@
       "proof_sha256": null,
       "record_file": "https://proofbridge.nl/proof/record-ux-lens-v4.md",
       "record_file_sha256": "1aed55053d67b26c3e869d8f3fbd259bc12ed94d006730006d75edf4e414c514",
-      "nostr_article": "pending: to be posted from the key above",
+      "nostr_article": {
+        "naddr": "naddr1qqgrswfjvgensdejxgexgwtzv4jrqq3qlcr4p5a6e6x7x7h0p92rgr8h0qzmms7k939mhtt4gujwd3uy2juqxpqqqp65w4vru6a",
+        "view": "https://njump.me/naddr1qqgrswfjvgensdejxgexgwtzv4jrqq3qlcr4p5a6e6x7x7h0p92rgr8h0qzmms7k939mhtt4gujwd3uy2juqxpqqqp65w4vru6a",
+        "published": "2026-11-29T22:04:47Z",
+        "kind": 30023
+      },
       "bitcoin_timestamp": "pending: OpenTimestamps proof of the record file"
     }
   ],
