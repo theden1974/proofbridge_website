@@ -21,15 +21,15 @@
       "name": "UX lens",
       "for": "a person, in their own AI chat",
       "what": "A text: the UX lens of Dennis Jansen, his patterns with their tests, the field text that belongs to them, and the form of a reading. The door's own line to people: \"A business plan, a framework, a website, a startup plan: put it through the UX lens before you build on it. If not guided, you are creating AI slob.\"",
-      "how": "The person gets an address through the button 'Connect the lens' on https://proofbridge.nl/, adds it to their AI as a custom connector (no sign-in), and says in the chat: use the UX lens.",
+      "how": "The person gets an address through the button 'Connect the UX lens to your AI chat (MCP)' on https://interactiondesign.nl/ or https://proofbridge.nl/, adds it to their AI as a custom connector (no sign-in), and says in the chat: use the UX lens.",
       "what_travels": "No material, quotes or readings from the chat: the door has no tool that takes them. The call that loads the lens returns its text with version and fingerprint; after a payment that call carries the payment hash. The door records that an address was made and when the lens was loaded. The reading is written by the person's own AI.",
       "payment": "On 2026-11-24 no payment is asked: the count of free readings per address is switched off (the status reports free_readings 1000000). The door is built to answer payment_required with a Lightning invoice once a set number of readings per address is used (price_sats 100 on that date). The status carries the current values.",
       "status": "https://proofbridge-send.dennis-f79.workers.dev/mcp/status",
       "served_now": {
         "door": "0.4.0",
-        "package": "v0",
-        "sha256": "031bcd5e99a2fce0d7b3626db6609f0e260382f4444b219f84d5c1ce943afe4e",
-        "read_on": "2026-11-25"
+        "package": "v4",
+        "sha256": "a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f",
+        "read_on": "2026-11-29"
       },
       "responsibility": "The door's own line: \"Interpret at your own risk: interpretation is the responsibility of the one creating the network or app.\"",
       "versions": "The lens is a dated version, renewed when material is added. The door's status names the version it serves and lists the fingerprint of every version it may serve. From v1 on the text is not in public source; only its fingerprint is."
@@ -77,7 +77,7 @@
   ],
   "trust": {
     "accountable_human": "Dennis Jansen",
-    "principle": "Trust here is not an identity to accept but claims to verify. Each claim below names how to check it yourself; what cannot be checked is said.",
+    "principle": "Trust here is not an identity to accept but claims to verify. Each claim below names how to check it yourself; what cannot be checked is said. On 2026-11-29 the public source on GitHub cannot be reached; the checks below that rely on it cannot be run until it can, and the fingerprints in the door's status stand on their own.",
     "due_diligence": [
       {
         "claim": "This file is what the owner publishes, and every change to it is on record.",
@@ -118,7 +118,7 @@
     "fingerprint": "The SHA-256 of the lens text, so a reader can check which text was served.",
     "due_diligence": "Checks a reader can run itself to verify the claims made here, listed under trust.",
     "door": "The connector endpoint that serves the lens text (an MCP server on the Worker).",
-    "package": "The lens text in one dated version; v0 is the one served.",
+    "package": "The lens text in one dated version; the door's status names the version served.",
     "connector": "What AI chat apps call an added MCP server.",
     "payment_required": "The door's answer when a reading has to be paid first: it carries a Lightning invoice in sats (1 sat = 0.00000001 bitcoin).",
     "commitment": "The SHA-256 of a package that is not public, published before anyone pays, so what arrives can be checked against it."
