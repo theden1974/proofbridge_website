@@ -88,7 +88,7 @@ export default {
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
     if (path === '/mcp' || path.startsWith('/mcp/')) return mcpDoor(request, env, mail, path.split('/').slice(2).filter(Boolean));
     if (path === '/mcpsandbox' || path.startsWith('/mcpsandbox/')) return sandboxDoor(request, env, path.split('/').slice(2).filter(Boolean));
-    if (path === '/lens') return agentDoor(request, env);
+    if (path === '/lens' || path.startsWith('/lens/')) return agentDoor(request, env, path.split('/')[2] || '');
     if (path === '/hire') return hireDoor(request, env);
     if (path === '/layer' || path.startsWith('/layer/')) return layerDoor(request, env, path.split('/').slice(2).filter(Boolean));
     return closedDoor(request);

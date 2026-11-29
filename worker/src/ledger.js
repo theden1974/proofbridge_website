@@ -30,6 +30,7 @@ export class LensLedger extends DurableObject {
     // sessions (his 2026-11-29 18:39, 18:42): the unit is a session, a window from the first load; reloads inside it count as the same session
     try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN win_until INTEGER DEFAULT 0`); } catch {}
     try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN sessions INTEGER DEFAULT 0`); } catch {}
+    try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN win_paid INTEGER DEFAULT 0`); } catch {}
   }
 
   // the agent door's signing key: made once here, never leaves the ledger except to the worker that signs and checks tokens
@@ -102,7 +103,7 @@ export class LensLedger extends DurableObject {
 
   // a load. The unit is the session: the first load opens a window of `winMs`; loads inside it are the same session, never counted again.
   // A new session is free while free_used < freeN (free_used counts sessions), then one credit per session. Returns what to do.
-  frame(key, freeN, size, ms, winMs = DAY) {
+  frame(key, freeN, size, ms, winMs = DAY, wantNewest = false) {
     const a = this.address(key); if (!a) return { ok: false, error: 'unknown' };
     if (a.off) return { ok: false, error: 'off' };
     const now = Date.now(), inWindow = a.win_until > now;
@@ -110,10 +111,12 @@ export class LensLedger extends DurableObject {
       this.sql.exec(`UPDATE addresses SET frames=frames+1, sessions=sessions+?, win_until=? WHERE key=?`, inWindow ? 0 : 1, inWindow ? a.win_until : now + winMs, key);
       this.event(key, 'frame_sandbox', inWindow ? 'same session' : 'new session', size, ms); return { ok: true, paid: false, sandbox: true };
     }
-    if (inWindow) { this.sql.exec(`UPDATE addresses SET frames=frames+1 WHERE key=?`, key); this.event(key, 'frame', 'same session', size, ms); return { ok: true, paid: false, same_session: true, window_until: a.win_until }; }
-    if (a.free_used < freeN) { this.sql.exec(`UPDATE addresses SET frames=frames+1, free_used=free_used+1, sessions=sessions+1, win_until=? WHERE key=?`, now + winMs, key); this.event(key, 'frame', 'new session, free', size, ms); return { ok: true, paid: false, free_left: freeN - a.free_used - 1, window_until: now + winMs }; }
-    if (a.credits > 0) { this.sql.exec(`UPDATE addresses SET frames=frames+1, credits=credits-1, sessions=sessions+1, win_until=? WHERE key=?`, now + winMs, key); this.event(key, 'frame', 'new session, credit', size, ms); return { ok: true, paid: true, credits_left: a.credits - 1, window_until: now + winMs }; }
-    this.event(key, 'frame_unpaid'); return { ok: false, error: 'payment_required', free_used: a.free_used };
+    // inside a session: the same session, unless a free session asks for the newest (that opens a paid one)
+    if (inWindow && !(wantNewest && !a.win_paid)) { this.sql.exec(`UPDATE addresses SET frames=frames+1 WHERE key=?`, key); this.event(key, 'frame', 'same session', size, ms); return { ok: true, paid: !!a.win_paid, same_session: true, window_until: a.win_until }; }
+    // credits first: a payment asks for the newest version
+    if (a.credits > 0) { this.sql.exec(`UPDATE addresses SET frames=frames+1, credits=credits-1, sessions=sessions+1, win_until=?, win_paid=1 WHERE key=?`, now + winMs, key); this.event(key, 'frame', 'new session, credit', size, ms); return { ok: true, paid: true, credits_left: a.credits - 1, window_until: now + winMs }; }
+    if (!wantNewest && a.free_used < freeN) { this.sql.exec(`UPDATE addresses SET frames=frames+1, free_used=free_used+1, sessions=sessions+1, win_until=?, win_paid=0 WHERE key=?`, now + winMs, key); this.event(key, 'frame', 'new session, free', size, ms); return { ok: true, paid: false, free_left: freeN - a.free_used - 1, window_until: now + winMs }; }
+    this.event(key, 'frame_unpaid', wantNewest ? 'newest asked' : ''); return { ok: false, error: 'payment_required', free_used: a.free_used, wanted_newest: wantNewest };
   }
 
   // measurement by use (his 18:42): per address, how many sessions and how many loads, rebuilt from the events kept (90 days),

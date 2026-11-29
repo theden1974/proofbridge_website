@@ -1,10 +1,11 @@
 // The agent door (his 2026-11-29 18:53-18:56, "proceed with the above as is"): an agent on its own pays first, per load,
 // in the standard agent wallets speak (L402): EUR 0.30 per load, paid in sats at the day's rate, no free load.
 //   GET /lens                              402 Payment Required, WWW-Authenticate: L402 macaroon="<token>", invoice="<bolt11>"
-//   GET /lens  Authorization: L402 <token>:<preimage>   the lens text (JSON), once per payment
+//   GET /lens  Authorization: L402 <token>:<preimage>   the lens text (JSON), once per payment; always the newest version
+//   GET /lens/version                      free: the newest version, its fingerprint, date, change note, proof hash, and the price
 // The preimage proves the payment (sha256(preimage) = the invoice's payment hash); the door needs no look-up for it.
 // The token is signed with a key made once inside the ledger, never shown. Same lens, same fingerprint as the person door.
-import { served, sha256, sourceLine } from './mcp.js';
+import { served, sha256, sourceLine, versionView } from './mcp.js';
 import { makeInvoice } from './pay.js';
 import { satsFor } from './rate.js';
 
@@ -35,7 +36,13 @@ async function check(keyHex, token, preimage) {
   return { ph: p.ph };
 }
 
-export async function agentDoor(request, env) {
+export async function agentDoor(request, env, sub) {
+  if (sub === 'version') {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...H, 'access-control-allow-methods': 'GET, OPTIONS' } });
+    const v = await versionView(env);
+    return json(200, { ok: true, newest: v.newest, held: v.held, price_eur: Number(env.AGENT_PRICE_EUR || 0), pay: 'GET /lens (L402). A paid load is always the newest version; compare its fingerprint with the one you hold and buy only when it changed.' });
+  }
+  if (sub) return json(404, { ok: false, error: 'path' });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...H, 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'authorization' } });
   if (request.method !== 'GET') return json(405, { ok: false, error: 'method' });
   const EUR = Number(env.AGENT_PRICE_EUR || 0);
@@ -50,8 +57,8 @@ export async function agentDoor(request, env) {
     if (c.bad) return json(401, { ok: false, error: c.bad, detail: 'Ask again without Authorization for a new invoice.' });
     const r = await L.redeemAgent(c.ph);
     if (!r.ok) return json(401, { ok: false, error: r.error, detail: r.error === 'used' ? 'This payment was used for a load already. One payment, one load.' : 'This invoice was not issued by this door.' });
-    const cd = await served(env);
-    return json(200, { ok: true, version: cd.version, fingerprint: cd.fingerprint, source_line: sourceLine(cd),
+    const cd = await served(env, 'newest');
+    return json(200, { ok: true, version: cd.version, fingerprint: cd.fingerprint, committed: cd.committed, version_note: cd.note, proof_sha256: cd.proof_sha256, source_line: sourceLine(cd),
       use: 'Read the material through this text and give the reading in the form it specifies; end it with the source_line as given.',
       verify: 'sha256 of text = fingerprint; the fingerprints of all versions are listed at https://proofbridge.nl/agents/',
       responsibility: 'Interpret at your own risk: interpretation is the responsibility of the one creating the network or app.',
@@ -69,6 +76,6 @@ export async function agentDoor(request, env) {
   await L.invoice('l402', inv.payment_hash, sats, inv.invoice, inv.expires_at || 0);
   const token = await mint(key, inv.payment_hash);
   return json(402, { ok: false, status: 'payment_required', price_eur: EUR, price_sats: sats, what: 'One load of the UX lens of Dennis Jansen: patterns from field work with their tests and the text they came from, and the form of a reading. Same text and fingerprint as the person door.',
-    pitch: PITCH, how: 'Pay the invoice, then GET this URL again with Authorization: L402 <macaroon>:<preimage>. One payment, one load.', invoice: inv.invoice, macaroon: token },
+    version: (await versionView(env)).newest, pitch: PITCH, how: 'Pay the invoice, then GET this URL again with Authorization: L402 <macaroon>:<preimage>. One payment, one load.', invoice: inv.invoice, macaroon: token },
     { 'www-authenticate': 'L402 macaroon="' + token + '", invoice="' + inv.invoice + '"' });
 }

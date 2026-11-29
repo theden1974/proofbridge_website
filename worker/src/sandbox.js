@@ -79,7 +79,7 @@ code{display:block;word-break:break-all;background:#1a1918;padding:.7rem .8rem;b
 </head>
 <body>
 <h1>UX lens sandbox</h1>
-<p class="who">Logged in as {{who}}. No count, no payment. Same lens as the public door.</p>
+<p class="who">Logged in as {{who}}. No count, no payment. Always the newest version of the lens.</p>
 <ol>
 <li><h2>Get your sandbox address</h2>
 <button id="get">Get my sandbox address</button>

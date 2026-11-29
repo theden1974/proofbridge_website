@@ -26,11 +26,13 @@ import { makeInvoice, lookup } from './pay.js';
 import { satsFor } from './rate.js';
 
 const PROTO = '2025-06-18';
-const DOOR_VERSION = '0.7.0';
+const DOOR_VERSION = '0.8.0';
 // What this door may serve: the fingerprint of every version, public, so the history of this file shows what was committed to and when.
+// Each version carries its change note and, where given, the SHA-256 of its back-end proof of fact (his 2026-11-29 20:30:
+// "a change note in every version. Due diligence and proof of fact"). The proof stays in the back end; its hash is public here, before serving.
 const COMMITMENTS = [
-  { version: 'v0', sha256: '031bcd5e99a2fce0d7b3626db6609f0e260382f4444b219f84d5c1ce943afe4e', committed: '2026-11-08', where: 'worker/src/lens-package.txt in this repository' },
-  { version: 'v4', sha256: 'a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f', committed: '2026-11-25', where: 'the door\'s sealed place; the text is not public' },
+  { version: 'v0', sha256: '031bcd5e99a2fce0d7b3626db6609f0e260382f4444b219f84d5c1ce943afe4e', committed: '2026-11-08', where: 'worker/src/lens-package.txt in this repository', note: 'The first lens text, before the versioned CD. Served only when no versioned CD is in the sealed place.', proof_sha256: null },
+  { version: 'v4', sha256: 'a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f', committed: '2026-11-25', where: 'the door\'s sealed place; the text is not public', note: 'The first versioned CD (format 1).', proof_sha256: null },
 ];
 const MAX_BODY = 120_000, MAX_BATCH = 4, MAX_READING = 40_000;
 const PAGE = 'https://proofbridge.nl/mcp/';
@@ -58,37 +60,52 @@ const INSTRUCTIONS = [
   'Nothing from the chat is sent to this server. The only call a reading needs is lens_frame, which returns the lens text.',
   'When the builder asks to use the UX lens:',
   '1. The material is what the builder gives or points at, as text. Take from the chat what is being built and for whom, what has been checked with the people it is for, and the decision at stake; where the chat does not say, write "not stated". The reading does not open with questions to the builder; its questions are inside the reading.',
-  '2. Call lens_frame. It returns the lens text with its version and fingerprint. If it returns payment_required, show the builder the invoice and the amount as given and wait for them; call again with the payment_hash once they say it is paid. Any other status: tell the builder its message in one sentence. A reading under the lens\'s name is made only with the lens text loaded.',
+  '2. Call lens_frame. It returns the lens text with its version and fingerprint. If it returns payment_required, show the builder the invoice and the amount as given and wait for them; call again with the payment_hash once they say it is paid. If the builder asks for the newest version, call lens_frame with newest: true. Any other status: tell the builder its message in one sentence. A reading under the lens\'s name is made only with the lens text loaded.',
   '3. Read the lens text in full, then the material in one pass, and write the reading in the form the lens text specifies. End the reading with the source_line exactly as lens_frame gives it: it tells the builder where the reading came from and how to check it.',
+  'When the builder comes back to this chat after a while, call lens_about first (free, not counted) and compare its newest version with the one loaded here; if it is newer, tell the builder in one sentence with its change note, and load it only if they want.',
   '4. For the rest of the chat, when the builder brings more material or a next step, give the short form first (the cards), then the step as asked. The builder ends this with "lens off". If the lens text is no longer in the conversation, load it again and say so.',
   ABOUT.responsibility,
 ].join('\n');
 
 const TOOLS = [
-  { name: 'lens_about', title: 'About the UX lens', description: 'What the UX lens is, what leaves the chat (nothing), what the door records, how to verify it. Free.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
-  { name: 'lens_frame', title: 'Load the UX lens', description: 'Returns the UX lens as text (patterns, their tests, the field text that belongs to them, the form of a reading) with its version and fingerprint. Use it when the builder asks to use the UX lens, before writing about their material: a reading under the lens\'s name needs this text. Takes no material and sends none. May return payment_required with a Lightning invoice for the builder, or address_required.', inputSchema: { type: 'object', properties: { payment_hash: { type: 'string', description: 'After paying an invoice from a previous answer: its payment_hash.' } }, additionalProperties: false } }
+  { name: 'lens_about', title: 'About the UX lens', description: 'What the UX lens is, what leaves the chat (nothing), what the door records, how to verify it, and which versions it holds with their change notes. Free, and not counted: use it to check for a newer version.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+  { name: 'lens_frame', title: 'Load the UX lens', description: 'Returns the UX lens as text (patterns, their tests, the field text that belongs to them, the form of a reading) with its version and fingerprint. Use it when the builder asks to use the UX lens, before writing about their material: a reading under the lens\'s name needs this text. Takes no material and sends none. May return payment_required with a Lightning invoice for the builder, or address_required.', inputSchema: { type: 'object', properties: { payment_hash: { type: 'string', description: 'After paying an invoice from a previous answer: its payment_hash.' }, newest: { type: 'boolean', description: 'true when the builder asks for the newest version: it opens a paid session (a credit, or an invoice), since free sessions get an earlier version.' } }, additionalProperties: false } }
 ];
 
 export async function sha256(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-// The text this door serves now: the newest CD in the sealed place whose fingerprint is committed above; otherwise v0.
-let SERVED = null, SERVED_AT = 0, V0_FP = null;
-export async function served(env) {
-  if (SERVED && Date.now() - SERVED_AT < 60_000) return SERVED;
-  let out = null;
-  try {
-    const raw = env.AGENT_LAYER ? await env.AGENT_LAYER.get('cd') : null;
-    if (raw) {
-      const v = JSON.parse(raw);
-      if (v && typeof v.text === 'string' && typeof v.version === 'string') {
-        const fp = await sha256(v.text);
-        if (COMMITMENTS.some(c => c.version === v.version && c.sha256 === fp)) out = { version: v.version, text: v.text, fingerprint: fp };
-      }
+// The versions this door holds: every committed version (v0 aside) whose text is in the sealed place (KV 'cd:<version>', or the
+// older single key 'cd') with a matching fingerprint, oldest first. Paid sessions, agents and the sandbox get the newest; free sessions
+// get the version FREE_LAG behind it (his 20:30: "the free version is always an older version ... always 1 or 2 behind"); while there is
+// no older one, the free sessions get the newest too. With nothing in the sealed place: v0.
+let HELD = null, HELD_AT = 0, V0 = null;
+export async function versions(env) {
+  if (HELD && Date.now() - HELD_AT < 60_000) return HELD;
+  const out = [];
+  if (env.AGENT_LAYER) {
+    const legacy = await env.AGENT_LAYER.get('cd').catch(() => null);
+    for (const c of COMMITMENTS) {
+      if (c.version === 'v0') continue;
+      let raw = await env.AGENT_LAYER.get('cd:' + c.version).catch(() => null);
+      if (!raw && legacy) { try { if (JSON.parse(legacy).version === c.version) raw = legacy; } catch {} }
+      if (!raw) continue;
+      try { const v = JSON.parse(raw); if (typeof v.text === 'string' && await sha256(v.text) === c.sha256) out.push({ version: c.version, text: v.text, fingerprint: c.sha256, committed: c.committed, note: c.note, proof_sha256: c.proof_sha256 }); } catch {}
     }
-  } catch { out = null; }
-  if (!out) out = { version: 'v0', text: PACKAGE, fingerprint: V0_FP || (V0_FP = await sha256(PACKAGE)) };
-  SERVED = out; SERVED_AT = Date.now();
-  return out;
+  }
+  if (!out.length) { const c = COMMITMENTS[0]; out.push(V0 || (V0 = { version: 'v0', text: PACKAGE, fingerprint: await sha256(PACKAGE), committed: c.committed, note: c.note, proof_sha256: null })); }
+  HELD = out; HELD_AT = Date.now(); return out;
 }
+export async function served(env, which = 'newest') {
+  const v = await versions(env), newest = v[v.length - 1];
+  if (which !== 'free') return newest;
+  const lag = Math.max(0, Number(env.FREE_LAG || 1));
+  return v[Math.max(0, v.length - 1 - lag)] || newest;
+}
+const pub = (c) => ({ version: c.version, fingerprint: c.fingerprint, committed: c.committed, note: c.note, proof_sha256: c.proof_sha256 });
+export async function versionView(env) {
+  const n = await served(env, 'newest'), f = await served(env, 'free');
+  return { newest: pub(n), free_sessions_get: pub(f), held: (await versions(env)).map(pub), rule: 'Paid sessions, agents and the sandbox get the newest version; free sessions get the version ' + Math.max(0, Number(env.FREE_LAG || 1)) + ' behind it while an older one is held.' };
+}
+
 const rpc = (id, result) => ({ jsonrpc: '2.0', id, result });
 const rpcErr = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 const text = (t, isError = false) => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t, null, 1) }], isError });
@@ -134,7 +151,7 @@ export async function mcpDoor(request, env, mail, parts) {
     if (m.method === 'tools/list') { out.push(rpc(m.id, { tools: TOOLS })); continue; }
     if (m.method !== 'tools/call') { out.push(rpcErr(m.id, -32601, 'method not found')); continue; }
     const name = m.params && m.params.name, args = (m.params && m.params.arguments) || {};
-    if (name === 'lens_about') { out.push(rpc(m.id, text(ABOUT))); continue; }
+    if (name === 'lens_about') { out.push(rpc(m.id, text({ ...ABOUT, versions: await versionView(env) }))); continue; }
     if (name !== 'lens_frame') { out.push(rpcErr(m.id, -32602, 'unknown tool')); if (ledger && addr) await ledger.event(key, 'error', 'unknown tool ' + clean(name, 40)); else if (ledger) await ledger.count('unknown_tool'); continue; }
     if (!ledger) { out.push(rpc(m.id, text({ status: 'not_available', message: 'The ledger behind this door is not bound. Nothing is wrong with your chat. Tell the builder in one sentence: the lens door is being set up; try later.' }))); continue; }
     if (key === null || !addr) { out.push(rpc(m.id, text(ADDRESS_REQUIRED(key === null)))); await ledger.count(key === null ? 'bare_door' : 'unknown_address'); continue; }
@@ -160,8 +177,9 @@ export async function mcpDoor(request, env, mail, parts) {
           } catch (e) { await ledger.event(key, 'error', 'rail ' + clean(e.message, 80)); out.push(rpc(m.id, text({ status: 'payment_rail', message: 'The payment rail did not answer. Call again in a minute with the same payment_hash.' }, true))); continue; }
         }
       }
-      const cd = await served(env);
-      const f = await ledger.frame(key, FREE, cd.text.length, Date.now() - t0, WIN);
+      const f = await ledger.frame(key, FREE, 0, Date.now() - t0, WIN, args.newest === true);
+      const cd = await served(env, (f.ok && !f.sandbox && !f.paid) ? 'free' : 'newest');
+      const top = await served(env, 'newest');
       if (!f.ok && f.error === 'payment_required') {
         if (!EUR) { out.push(rpc(m.id, text({ status: 'quota', message: 'The free readings of this address are used and payment is not open on this door. Tell the builder in one sentence.' }))); continue; }
         try {
@@ -171,13 +189,13 @@ export async function mcpDoor(request, env, mail, parts) {
           const inv = pending ? { invoice: pending.bolt11, payment_hash: pending.payment_hash, expires_at: pending.expires_at } : await makeInvoice(env, PRICE, 'proofbridge UX lens, ' + PER_PAY(env) + ' sessions ' + (await sha256('inv:' + key)).slice(0, 12));
           if (!pending) await ledger.invoice(key, inv.payment_hash, PRICE, inv.invoice, inv.expires_at || 0);
           out.push(rpc(m.id, text({ status: 'payment_required', price_eur: EUR, price_sats: PRICE, sessions: PER_PAY(env), invoice: inv.invoice, payment_hash: inv.payment_hash, expires_at: inv.expires_at ? new Date(inv.expires_at * 1000).toISOString() : null,
-            message: 'The ' + FREE + ' free sessions of this address are used. ' + PER_PAY(env) + ' more sessions cost EUR ' + EUR.toFixed(2) + ', paid as ' + PRICE + ' sats over Lightning (today\'s rate); a session is ' + (WIN / 3_600_000) + ' hours from its first load. Any Lightning wallet pays it; how: https://proofbridge.nl/mcp/#pay. Show the builder the invoice text as given (a wallet reads it; a QR can be drawn from it). When paid, call lens_frame again with this payment_hash.' })));
+            message: (f.wanted_newest ? 'The newest version opens with a paid session. ' : 'The ' + FREE + ' free sessions of this address are used. ') + PER_PAY(env) + ' more sessions cost EUR ' + EUR.toFixed(2) + ', paid as ' + PRICE + ' sats over Lightning (today\'s rate); a session is ' + (WIN / 3_600_000) + ' hours from its first load. Any Lightning wallet pays it; how: https://proofbridge.nl/mcp/#pay. Show the builder the invoice text as given (a wallet reads it; a QR can be drawn from it). When paid, call lens_frame again with this payment_hash.' })));
         } catch (e) { await ledger.event(key, 'error', 'rail ' + clean(e.message, 80)); out.push(rpc(m.id, text({ status: 'payment_rail', message: 'The payment rail did not answer. Try again in a minute.' }, true))); }
         continue;
       }
       if (!f.ok) { out.push(rpc(m.id, text({ status: f.error }, true))); continue; }
       const fp = cd.fingerprint;
-      out.push(rpc(m.id, text('purpose: ' + ABOUT.purpose + '\nwhat_leaves_your_chat: ' + ABOUT.what_leaves_your_chat + '\nverify: ' + ABOUT.verify + '\nresponsibility: ' + ABOUT.responsibility + '\npackage_version: ' + cd.version + '\nfingerprint: ' + fp + '\nsource_line: ' + sourceLine(cd) + '\nthis_reading: ' + (f.sandbox ? 'sandbox' : f.same_session ? 'same session, not counted again' : f.paid ? 'paid, a new session' : FREE >= 1000 ? 'free, a new session' : 'free, a new session; ' + f.free_left + ' free sessions left on this address' + (f.free_left <= 3 && EUR ? '. Say this once to the builder: after the free sessions, ' + PER_PAY(env) + ' more cost EUR ' + EUR.toFixed(2) + ' in sats over Lightning (https://proofbridge.nl/mcp/#pay).' : '')) + '\n\n' + cd.text)));
+      out.push(rpc(m.id, text('purpose: ' + ABOUT.purpose + '\nwhat_leaves_your_chat: ' + ABOUT.what_leaves_your_chat + '\nverify: ' + ABOUT.verify + '\nresponsibility: ' + ABOUT.responsibility + '\npackage_version: ' + cd.version + '\nfingerprint: ' + fp + '\nversion_note: ' + cd.note + (cd.proof_sha256 ? ' (proof of fact on file, SHA-256 ' + cd.proof_sha256 + ')' : '') + (top.version !== cd.version ? '\nnewest_version: ' + top.version + ' (' + top.committed + '): ' + top.note + ' Free sessions get ' + cd.version + '; the newest opens with a paid session. Tell the builder this once, in one sentence.' : '') + '\nsource_line (end the reading with this exact line): ' + sourceLine(cd) + '\nthis_reading: ' + (f.sandbox ? 'sandbox' : f.same_session ? 'same session, not counted again' + (f.paid ? ' (paid)' : '') : f.paid ? 'paid, a new session' : FREE >= 1000 ? 'free, a new session' : 'free, a new session; ' + f.free_left + ' free sessions left on this address' + (f.free_left <= 3 && EUR ? '. Say this once to the builder: after the free sessions, ' + PER_PAY(env) + ' more cost EUR ' + EUR.toFixed(2) + ' in sats over Lightning (https://proofbridge.nl/mcp/#pay).' : '')) + '\n\n' + cd.text)));
       continue;
     }
 
@@ -207,8 +225,8 @@ async function statusDoor(request, env) {
   const cors = pageCors(request, env);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, OPTIONS' } });
   const s = env.LEDGER ? await env.LEDGER.getByName('ledger').status() : null;
-  const cd = await served(env);
-  return json(200, { alive: true, source: SOURCE, door: DOOR_VERSION, package: cd.version, fingerprint: cd.fingerprint, commitments: COMMITMENTS, released: env.LENS_FRAME_OPEN === '1', free_sessions: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), free_readings: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), session_hours: Number(env.SESSION_HOURS || 24), sessions_per_payment: PER_PAY(env), price_eur: PRICE_EUR(env), agent_price_eur: Number(env.AGENT_PRICE_EUR || 0), rail: !!env.NWC_INVOICE_URL, now: new Date().toISOString(), ledger: s }, { ...cors, 'cache-control': 'no-store' });
+  const cd = await served(env), vv = await versionView(env);
+  return json(200, { alive: true, source: SOURCE, door: DOOR_VERSION, package: cd.version, fingerprint: cd.fingerprint, versions: vv, commitments: COMMITMENTS, released: env.LENS_FRAME_OPEN === '1', free_sessions: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), free_readings: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), session_hours: Number(env.SESSION_HOURS || 24), sessions_per_payment: PER_PAY(env), price_eur: PRICE_EUR(env), agent_price_eur: Number(env.AGENT_PRICE_EUR || 0), rail: !!env.NWC_INVOICE_URL, now: new Date().toISOString(), ledger: s }, { ...cors, 'cache-control': 'no-store' });
 }
 
 // owner's view, read token only (set as a secret; without it this door does not exist)
