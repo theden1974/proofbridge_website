@@ -25,6 +25,20 @@ export class LensLedger extends DurableObject {
     // a salt made once, kept only here: caller addresses are stored as salted hashes, not reversible from outside
     if (!this.sql.exec(`SELECT v FROM meta WHERE k='salt'`).toArray().length) this.sql.exec(`INSERT INTO meta VALUES ('salt', ?)`, [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''));
     this.salt = this.sql.exec(`SELECT v FROM meta WHERE k='salt'`).one().v;
+    // the sandbox (his 2026-11-29 14:11): addresses handed out behind the login at interactiondesign.nl/mcpsandbox are never counted or charged
+    try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN sandbox INTEGER DEFAULT 0`); } catch {}
+  }
+
+  // one sandbox address per invited person (the login's email), given again on each visit; a switched-off one is replaced
+  mintSandbox(email) {
+    const who = 'sandbox:' + String(email || '').toLowerCase().slice(0, 120);
+    const r = this.sql.exec(`SELECT key FROM addresses WHERE sandbox=1 AND client=? AND off=0 ORDER BY created DESC LIMIT 1`, who).toArray();
+    if (r.length) return { ok: true, key: r[0].key, reused: true };
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    const key = [...bytes].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+    this.sql.exec(`INSERT INTO addresses (key, created, ip_hash, client, last_seen, sandbox) VALUES (?, ?, '', ?, ?, 1)`, key, Date.now(), who, Date.now());
+    this.event(key, 'mint_sandbox', '');
+    return { ok: true, key };
   }
 
   event(key, kind, detail = '', size = 0, ms = 0) {
@@ -71,6 +85,7 @@ export class LensLedger extends DurableObject {
   frame(key, freeN, size, ms) {
     const a = this.address(key); if (!a) return { ok: false, error: 'unknown' };
     if (a.off) return { ok: false, error: 'off' };
+    if (a.sandbox) { this.sql.exec(`UPDATE addresses SET frames=frames+1 WHERE key=?`, key); this.event(key, 'frame_sandbox', 'sandbox', size, ms); return { ok: true, paid: false, sandbox: true }; }
     if (a.free_used < freeN) { this.sql.exec(`UPDATE addresses SET frames=frames+1, free_used=free_used+1 WHERE key=?`, key); this.event(key, 'frame', 'free', size, ms); return { ok: true, paid: false, free_left: freeN - a.free_used - 1 }; }
     if (a.credits > 0) { this.sql.exec(`UPDATE addresses SET frames=frames+1, credits=credits-1 WHERE key=?`, key); this.event(key, 'frame', 'credit', size, ms); return { ok: true, paid: true, credits_left: a.credits - 1 }; }
     this.event(key, 'frame_unpaid'); return { ok: false, error: 'payment_required', free_used: a.free_used };
@@ -107,6 +122,7 @@ export class LensLedger extends DurableObject {
       frames: { today: c('frame', d1), week: c('frame', d7), all: c('frame', 0) },
       errors: { today: c('error', d1), week: c('error', d7) },
       unpaid_frames: { week: c('frame_unpaid', d7) },
+      sandbox_frames: { week: c('frame_sandbox', d7), all: c('frame_sandbox', 0) },
       refused: this.counters(),
       paid_sats: this.sql.exec(`SELECT COALESCE(SUM(paid_sats),0) AS s FROM addresses`).one().s,
       last_frame: lastFrame ? new Date(lastFrame).toISOString().slice(0, 16) + 'Z' : null,
@@ -115,7 +131,7 @@ export class LensLedger extends DurableObject {
   // owner only (read token): per address, recent events, returns
   ledger(limit = 300) {
     return {
-      addresses: this.sql.exec(`SELECT key, created, client, frames, free_used, credits, paid_sats, returns, errors, last_seen, off FROM addresses ORDER BY last_seen DESC LIMIT 500`).toArray(),
+      addresses: this.sql.exec(`SELECT key, created, client, sandbox, frames, free_used, credits, paid_sats, returns, errors, last_seen, off FROM addresses ORDER BY last_seen DESC LIMIT 500`).toArray(),
       events: this.sql.exec(`SELECT ts, key, kind, detail, size, ms FROM events ORDER BY id DESC LIMIT ?`, limit).toArray(),
       returns: this.sql.exec(`SELECT id, ts, key, seat, title, fingerprint, current, length(reading) AS size, mailed FROM returns ORDER BY ts DESC LIMIT 200`).toArray(),
     };

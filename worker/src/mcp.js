@@ -25,7 +25,7 @@ import PACKAGE from './lens-package.txt';
 import { makeInvoice, lookup } from './pay.js';
 
 const PROTO = '2025-06-18';
-const DOOR_VERSION = '0.4.0';
+const DOOR_VERSION = '0.5.0';
 // What this door may serve: the fingerprint of every version, public, so the history of this file shows what was committed to and when.
 const COMMITMENTS = [
   { version: 'v0', sha256: '031bcd5e99a2fce0d7b3626db6609f0e260382f4444b219f84d5c1ce943afe4e', committed: '2026-11-08', where: 'worker/src/lens-package.txt in this repository' },
@@ -171,7 +171,7 @@ export async function mcpDoor(request, env, mail, parts) {
       }
       if (!f.ok) { out.push(rpc(m.id, text({ status: f.error }, true))); continue; }
       const fp = cd.fingerprint;
-      out.push(rpc(m.id, text('purpose: ' + ABOUT.purpose + '\nwhat_leaves_your_chat: ' + ABOUT.what_leaves_your_chat + '\nverify: ' + ABOUT.verify + '\nresponsibility: ' + ABOUT.responsibility + '\npackage_version: ' + cd.version + '\nfingerprint: ' + fp + '\nthis_reading: ' + (f.paid ? 'paid' : FREE >= 1000 ? 'free' : 'free, ' + f.free_left + ' free left on this address') + '\n\n' + cd.text)));
+      out.push(rpc(m.id, text('purpose: ' + ABOUT.purpose + '\nwhat_leaves_your_chat: ' + ABOUT.what_leaves_your_chat + '\nverify: ' + ABOUT.verify + '\nresponsibility: ' + ABOUT.responsibility + '\npackage_version: ' + cd.version + '\nfingerprint: ' + fp + '\nthis_reading: ' + (f.sandbox ? 'sandbox' : f.paid ? 'paid' : FREE >= 1000 ? 'free' : 'free, ' + f.free_left + ' free left on this address') + '\n\n' + cd.text)));
       continue;
     }
 
