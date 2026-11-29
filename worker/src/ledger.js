@@ -27,6 +27,9 @@ export class LensLedger extends DurableObject {
     this.salt = this.sql.exec(`SELECT v FROM meta WHERE k='salt'`).one().v;
     // the sandbox (his 2026-11-29 14:11): addresses handed out behind the login at interactiondesign.nl/mcpsandbox are never counted or charged
     try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN sandbox INTEGER DEFAULT 0`); } catch {}
+    // sessions (his 2026-11-29 18:39, 18:42): the unit is a session, a window from the first load; reloads inside it count as the same session
+    try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN win_until INTEGER DEFAULT 0`); } catch {}
+    try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN sessions INTEGER DEFAULT 0`); } catch {}
   }
 
   // one sandbox address per invited person (the login's email), given again on each visit; a switched-off one is replaced
@@ -81,15 +84,33 @@ export class LensLedger extends DurableObject {
     return r.length ? r[0] : null;
   }
 
-  // a frame: free while free_used < freeN, then one credit per frame. Returns what to do.
-  frame(key, freeN, size, ms) {
+  // a load. The unit is the session: the first load opens a window of `winMs`; loads inside it are the same session, never counted again.
+  // A new session is free while free_used < freeN (free_used counts sessions), then one credit per session. Returns what to do.
+  frame(key, freeN, size, ms, winMs = DAY) {
     const a = this.address(key); if (!a) return { ok: false, error: 'unknown' };
     if (a.off) return { ok: false, error: 'off' };
-    if (a.sandbox) { this.sql.exec(`UPDATE addresses SET frames=frames+1 WHERE key=?`, key); this.event(key, 'frame_sandbox', 'sandbox', size, ms); return { ok: true, paid: false, sandbox: true }; }
-    if (a.free_used < freeN) { this.sql.exec(`UPDATE addresses SET frames=frames+1, free_used=free_used+1 WHERE key=?`, key); this.event(key, 'frame', 'free', size, ms); return { ok: true, paid: false, free_left: freeN - a.free_used - 1 }; }
-    if (a.credits > 0) { this.sql.exec(`UPDATE addresses SET frames=frames+1, credits=credits-1 WHERE key=?`, key); this.event(key, 'frame', 'credit', size, ms); return { ok: true, paid: true, credits_left: a.credits - 1 }; }
+    const now = Date.now(), inWindow = a.win_until > now;
+    if (a.sandbox) {
+      this.sql.exec(`UPDATE addresses SET frames=frames+1, sessions=sessions+?, win_until=? WHERE key=?`, inWindow ? 0 : 1, inWindow ? a.win_until : now + winMs, key);
+      this.event(key, 'frame_sandbox', inWindow ? 'same session' : 'new session', size, ms); return { ok: true, paid: false, sandbox: true };
+    }
+    if (inWindow) { this.sql.exec(`UPDATE addresses SET frames=frames+1 WHERE key=?`, key); this.event(key, 'frame', 'same session', size, ms); return { ok: true, paid: false, same_session: true, window_until: a.win_until }; }
+    if (a.free_used < freeN) { this.sql.exec(`UPDATE addresses SET frames=frames+1, free_used=free_used+1, sessions=sessions+1, win_until=? WHERE key=?`, now + winMs, key); this.event(key, 'frame', 'new session, free', size, ms); return { ok: true, paid: false, free_left: freeN - a.free_used - 1, window_until: now + winMs }; }
+    if (a.credits > 0) { this.sql.exec(`UPDATE addresses SET frames=frames+1, credits=credits-1, sessions=sessions+1, win_until=? WHERE key=?`, now + winMs, key); this.event(key, 'frame', 'new session, credit', size, ms); return { ok: true, paid: true, credits_left: a.credits - 1, window_until: now + winMs }; }
     this.event(key, 'frame_unpaid'); return { ok: false, error: 'payment_required', free_used: a.free_used };
   }
+
+  // measurement by use (his 18:42): per address, how many sessions and how many loads, rebuilt from the events kept (90 days),
+  // so the loads made before sessions existed are measured too. Aggregate only: no address, no client in the answer.
+  usage(kind, winMs = DAY) {
+    const rows = this.sql.exec(`SELECT key, ts FROM events WHERE kind=? AND key<>'' ORDER BY key, ts`, kind).toArray();
+    const per = new Map();
+    for (const r of rows) { const p = per.get(r.key) || { s: 0, l: 0, until: 0 }; if (r.ts >= p.until) { p.s++; p.until = r.ts + winMs; } p.l++; per.set(r.key, p); }
+    const hist = { '1': 0, '2': 0, '3-5': 0, '6+': 0 }; let S = 0, L = 0;
+    for (const p of per.values()) { S += p.s; L += p.l; hist[p.s === 1 ? '1' : p.s === 2 ? '2' : p.s <= 5 ? '3-5' : '6+']++; }
+    return { addresses_used: per.size, addresses_by_sessions: hist, sessions: S, loads: L, loads_per_session: S ? Math.round(L / S * 100) / 100 : null, window_hours: winMs / 3_600_000, measured_over: 'events kept, at most 90 days' };
+  }
+
   invoice(key, payment_hash, sats, bolt11, expires_at) { this.sql.exec(`INSERT OR REPLACE INTO invoices VALUES (?, ?, ?, ?, 0, ?, ?)`, payment_hash, key, Date.now(), sats, bolt11 || '', expires_at | 0); this.event(key, 'invoice', payment_hash.slice(0, 12)); }
   pendingInvoice(key, maxAge) { const r = this.sql.exec(`SELECT * FROM invoices WHERE key=? AND used=0 AND created>? AND bolt11<>'' ORDER BY created DESC LIMIT 1`, key, Date.now() - maxAge).toArray(); return r.length ? r[0] : null; }
   invoicesSince(key, ms) { return this.sql.exec(`SELECT COUNT(*) AS n FROM invoices WHERE key=? AND created>?`, key, Date.now() - ms).one().n; }
@@ -123,6 +144,7 @@ export class LensLedger extends DurableObject {
       errors: { today: c('error', d1), week: c('error', d7) },
       unpaid_frames: { week: c('frame_unpaid', d7) },
       sandbox_frames: { week: c('frame_sandbox', d7), all: c('frame_sandbox', 0) },
+      by_use: { public: this.usage('frame'), sandbox: this.usage('frame_sandbox') },
       refused: this.counters(),
       paid_sats: this.sql.exec(`SELECT COALESCE(SUM(paid_sats),0) AS s FROM addresses`).one().s,
       last_frame: lastFrame ? new Date(lastFrame).toISOString().slice(0, 16) + 'Z' : null,
@@ -131,7 +153,7 @@ export class LensLedger extends DurableObject {
   // owner only (read token): per address, recent events, returns
   ledger(limit = 300) {
     return {
-      addresses: this.sql.exec(`SELECT key, created, client, sandbox, frames, free_used, credits, paid_sats, returns, errors, last_seen, off FROM addresses ORDER BY last_seen DESC LIMIT 500`).toArray(),
+      addresses: this.sql.exec(`SELECT key, created, client, sandbox, sessions, win_until, frames, free_used, credits, paid_sats, returns, errors, last_seen, off FROM addresses ORDER BY last_seen DESC LIMIT 500`).toArray(),
       events: this.sql.exec(`SELECT ts, key, kind, detail, size, ms FROM events ORDER BY id DESC LIMIT ?`, limit).toArray(),
       returns: this.sql.exec(`SELECT id, ts, key, seat, title, fingerprint, current, length(reading) AS size, mailed FROM returns ORDER BY ts DESC LIMIT 200`).toArray(),
     };

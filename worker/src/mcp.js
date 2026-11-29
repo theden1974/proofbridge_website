@@ -25,7 +25,7 @@ import PACKAGE from './lens-package.txt';
 import { makeInvoice, lookup } from './pay.js';
 
 const PROTO = '2025-06-18';
-const DOOR_VERSION = '0.5.0';
+const DOOR_VERSION = '0.6.0';
 // What this door may serve: the fingerprint of every version, public, so the history of this file shows what was committed to and when.
 const COMMITMENTS = [
   { version: 'v0', sha256: '031bcd5e99a2fce0d7b3626db6609f0e260382f4444b219f84d5c1ce943afe4e', committed: '2026-11-08', where: 'worker/src/lens-package.txt in this repository' },
@@ -138,7 +138,7 @@ export async function mcpDoor(request, env, mail, parts) {
     if (name === 'lens_frame') {
       if (env.LENS_FRAME_OPEN !== '1') { out.push(rpc(m.id, text({ status: 'not_released', message: 'Nothing is wrong with the connection. The package is released per version by proofbridge and the current version is not released. Tell the builder in one sentence; make no reading under the lens\'s name until it is.' }))); continue; }
       const t0 = Date.now();
-      const FREE = Number(env.FREE_READINGS || 3), PRICE = Number(env.LENS_PRICE_SATS || 0);
+      const FREE = Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), PRICE = Number(env.LENS_PRICE_SATS || 0), WIN = Number(env.SESSION_HOURS || 24) * 3_600_000;
       // payment proof first (audit: payment bound to the address, one use)
       if (args.payment_hash) {
         const ph = String(args.payment_hash).toLowerCase();
@@ -156,7 +156,7 @@ export async function mcpDoor(request, env, mail, parts) {
         }
       }
       const cd = await served(env);
-      const f = await ledger.frame(key, FREE, cd.text.length, Date.now() - t0);
+      const f = await ledger.frame(key, FREE, cd.text.length, Date.now() - t0, WIN);
       if (!f.ok && f.error === 'payment_required') {
         if (!PRICE) { out.push(rpc(m.id, text({ status: 'quota', message: 'The free readings of this address are used and payment is not open on this door. Tell the builder in one sentence.' }))); continue; }
         try {
@@ -165,13 +165,13 @@ export async function mcpDoor(request, env, mail, parts) {
           const inv = pending ? { invoice: pending.bolt11, payment_hash: pending.payment_hash, expires_at: pending.expires_at } : await makeInvoice(env, PRICE, 'proofbridge lens reading ' + (await sha256('inv:' + key)).slice(0, 12));
           if (!pending) await ledger.invoice(key, inv.payment_hash, PRICE, inv.invoice, inv.expires_at || 0);
           out.push(rpc(m.id, text({ status: 'payment_required', price_sats: PRICE, invoice: inv.invoice, payment_hash: inv.payment_hash, expires_at: inv.expires_at ? new Date(inv.expires_at * 1000).toISOString() : null,
-            message: 'The ' + FREE + ' free readings of this address are used. One reading costs ' + PRICE + ' sats. Show the builder the invoice text as given (a wallet reads it; a QR can be drawn from it). When paid, call lens_frame again with this payment_hash.' })));
+            message: 'The ' + FREE + ' free sessions of this address are used. One payment of ' + PRICE + ' sats opens ' + Number(env.CREDITS_PER_PAYMENT || 1) + ' more session(s); a session is ' + (WIN / 3_600_000) + ' hours from its first load. Show the builder the invoice text as given (a wallet reads it; a QR can be drawn from it). When paid, call lens_frame again with this payment_hash.' })));
         } catch (e) { await ledger.event(key, 'error', 'rail ' + clean(e.message, 80)); out.push(rpc(m.id, text({ status: 'payment_rail', message: 'The payment rail did not answer. Try again in a minute.' }, true))); }
         continue;
       }
       if (!f.ok) { out.push(rpc(m.id, text({ status: f.error }, true))); continue; }
       const fp = cd.fingerprint;
-      out.push(rpc(m.id, text('purpose: ' + ABOUT.purpose + '\nwhat_leaves_your_chat: ' + ABOUT.what_leaves_your_chat + '\nverify: ' + ABOUT.verify + '\nresponsibility: ' + ABOUT.responsibility + '\npackage_version: ' + cd.version + '\nfingerprint: ' + fp + '\nthis_reading: ' + (f.sandbox ? 'sandbox' : f.paid ? 'paid' : FREE >= 1000 ? 'free' : 'free, ' + f.free_left + ' free left on this address') + '\n\n' + cd.text)));
+      out.push(rpc(m.id, text('purpose: ' + ABOUT.purpose + '\nwhat_leaves_your_chat: ' + ABOUT.what_leaves_your_chat + '\nverify: ' + ABOUT.verify + '\nresponsibility: ' + ABOUT.responsibility + '\npackage_version: ' + cd.version + '\nfingerprint: ' + fp + '\nthis_reading: ' + (f.sandbox ? 'sandbox' : f.same_session ? 'same session, not counted again' : f.paid ? 'paid, a new session' : FREE >= 1000 ? 'free, a new session' : 'free, a new session; ' + f.free_left + ' free sessions left on this address') + '\n\n' + cd.text)));
       continue;
     }
 
@@ -192,7 +192,7 @@ async function addressDoor(request, env) {
   let r; try { r = await env.LEDGER.getByName('ledger').mint(ip, client, Number(env.ADDRESSES_PER_DAY || 3)); } catch { return json(503, { ok: false, error: 'not_available' }, cors); }
   if (!r.ok) return json(429, r, { ...cors, 'retry-after': '3600' });
   const base = new URL(request.url); base.pathname = '/mcp/k/' + r.key; base.search = '';
-  return json(200, { ok: true, address: base.toString(), reused: !!r.reused, free_readings: Number(env.FREE_READINGS || 3), price_sats: Number(env.LENS_PRICE_SATS || 0),
+  return json(200, { ok: true, address: base.toString(), reused: !!r.reused, free_sessions: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), free_readings: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), session_hours: Number(env.SESSION_HOURS || 24), sessions_per_payment: Number(env.CREDITS_PER_PAYMENT || 1), price_sats: Number(env.LENS_PRICE_SATS || 0),
     next: (r.reused ? 'This is the latest address made for you today. ' : '') + 'Add this address as a custom connector in your AI (no sign-in). In a chat with it on, say: use the UX lens. Keep the address.' }, cors);
 }
 
@@ -202,7 +202,7 @@ async function statusDoor(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, OPTIONS' } });
   const s = env.LEDGER ? await env.LEDGER.getByName('ledger').status() : null;
   const cd = await served(env);
-  return json(200, { alive: true, source: SOURCE, door: DOOR_VERSION, package: cd.version, fingerprint: cd.fingerprint, commitments: COMMITMENTS, released: env.LENS_FRAME_OPEN === '1', free_readings: Number(env.FREE_READINGS || 3), price_sats: Number(env.LENS_PRICE_SATS || 0), now: new Date().toISOString(), ledger: s }, { ...cors, 'cache-control': 'no-store' });
+  return json(200, { alive: true, source: SOURCE, door: DOOR_VERSION, package: cd.version, fingerprint: cd.fingerprint, commitments: COMMITMENTS, released: env.LENS_FRAME_OPEN === '1', free_sessions: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), free_readings: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), session_hours: Number(env.SESSION_HOURS || 24), sessions_per_payment: Number(env.CREDITS_PER_PAYMENT || 1), price_sats: Number(env.LENS_PRICE_SATS || 0), now: new Date().toISOString(), ledger: s }, { ...cors, 'cache-control': 'no-store' });
 }
 
 // owner's view, read token only (set as a secret; without it this door does not exist)
