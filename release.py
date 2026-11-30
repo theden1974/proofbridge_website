@@ -19,7 +19,7 @@ Run on his Mac, from this folder (the proofbridge kit). Four commands, each one 
   python3 release.py upgrade
       a few hours later: upgrades every pending Bitcoin timestamp (needs `ots`), rebuilds the site.
 
-Secrets: the Cloudflare key is read from ~/cf-token.txt inside the command and never printed. Nothing else secret is used.
+Secrets: the Cloudflare key is read from ~/proofbridge/cf-token.txt inside the command and never printed. Nothing else secret is used.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, urllib.request, zipfile, datetime
 
@@ -28,7 +28,7 @@ WORKER = os.path.join(KIT, 'worker'); MCP = os.path.join(WORKER, 'src', 'mcp.js'
 KNOW = os.path.join(KIT, 'knowledge.json'); PROOF = os.path.join(KIT, 'proof'); CONTRACT = os.path.join(KIT, 'src', 'contract.json')
 BUILD = os.path.join(KIT, 'build'); ZIP_OUT = os.path.expanduser('~/capture-inbox/site-copies/proofbridge_website-site.zip')
 DOOR = 'https://proofbridge-send.dennis-f79.workers.dev'
-TOKEN = os.path.expanduser('~/cf-token.txt')
+TOKEN = os.path.expanduser('~/proofbridge/cf-token.txt')
 EXCLUDE_TOP = {'.git', 'src', 'worker', 'build', '.github', 'node_modules'}
 
 def sha(b): return hashlib.sha256(b).hexdigest()
@@ -88,7 +88,7 @@ def ots(path):
     return os.path.exists(path + '.ots')
 
 def cf_env():
-    if not os.path.exists(TOKEN): stop('no key at ~/cf-token.txt (make one: My Profile > API Tokens > Edit Cloudflare Workers, zone interactiondesign.nl).')
+    if not os.path.exists(TOKEN): stop('no key at ~/proofbridge/cf-token.txt (make one: My Profile > API Tokens > Edit Cloudflare Workers, zone interactiondesign.nl).')
     e = dict(os.environ); e['CLOUDFLARE_API_TOKEN'] = open(TOKEN).read().strip(); return e
 
 def get(url):
