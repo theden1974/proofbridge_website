@@ -19,6 +19,9 @@ def btc(s): return f"{s/1e8:.8f}".rstrip('0').rstrip('.')
 def fmt(n): return f"{n:,}".replace(',', ' ')
 
 VP = C['vps']
+# the turn of the header (his 2026-12-01): site.json h1_turn names the part after the seam; it renders orange
+_t = C.get('h1_turn', '')
+h1_html = (E(C['h1'][:-len(_t)]) + '<span class="turn">' + E(_t) + '</span>') if _t and C['h1'].endswith(_t) else E(C['h1'])
 
 ld = {
   "@context": "https://schema.org", "@type": "WebPage", "url": "https://proofbridge.nl/",
@@ -102,8 +105,10 @@ page = f'''<!DOCTYPE html>
   a:focus-visible, button:focus-visible {{ outline: 2px solid var(--accent); outline-offset: 3px; }}
   @media (max-width: 860px) {{ .vps, .att {{ grid-template-columns: 1fr; }} }}
   @media all {{
-    :root {{ --paper: #111014; --ink: hsl(45, 20%, 94%); --grey: hsl(240, 5%, 66%); --line: hsl(240, 5%, 22%); }}
+    :root {{ --paper: #111014; --ink: #ECECEC; --grey: #9B9B9B; --line: #3A3A3A; --turn: #FF6A00; --kicker: #FFAD66; }}
   }}
+  /* dual-colour headers (his 2026-12-01): the turn in orange, split only at a grammatical seam, same size and weight */
+  .turn {{ color: var(--turn); }}
 {HIRE_CSS}
 </style>
 </head>
@@ -116,7 +121,7 @@ page = f'''<!DOCTYPE html>
 </header>
 
 <section class="intro" aria-labelledby="h1">
-  <h1 id="h1">{E(C['h1'])}</h1>
+  <h1 id="h1">{h1_html}</h1>
 </section>
 
 <section class="ways" aria-label="The lens">
@@ -208,7 +213,9 @@ def md_to_html(md):
             if not inlist: out.append('<ul>'); inlist = True
             out.append(f'<li>{inline(line[2:])}</li>'); continue
         if inlist: out.append('</ul>'); inlist = False
-        if line.startswith('# '): out.append(f'<h1>{inline(line[2:])}</h1>')
+        if line.startswith('# '):
+            t = line[2:]; c = t.find(': ')
+            out.append(f'<h1>{inline(t[:c+2])}<span style="color:#FF6A00">{inline(t[c+2:])}</span></h1>' if c > 0 else f'<h1>{inline(t)}</h1>')
         elif line.startswith('## '): out.append(f'<h2>{inline(line[3:])}</h2>')
         elif line.startswith('### '): out.append(f'<h3>{inline(line[4:])}</h3>')
         elif line.strip(): out.append(f'<p>{inline(line)}</p>')
@@ -227,9 +234,9 @@ agents_html = f"""<!DOCTYPE html>
 <link rel="alternate" type="application/json" href="/offer.json">
 <style>
   *, *::before, *::after {{ box-sizing: border-box; }}
-  html {{ background: #111014; color: hsl(45, 20%, 94%); color-scheme: dark; }}
+  html {{ background: #111014; color: #ECECEC; color-scheme: dark; }}
   body {{ font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 0.9rem; line-height: 1.55; max-width: 60rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2rem) 4rem; overflow-wrap: anywhere; }}
-  h1 {{ font-size: 1.4rem; }} h2 {{ font-size: 1rem; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2.2rem; border-top: 1px solid hsl(240, 5%, 24%); padding-top: 1rem; }} h3 {{ font-size: 0.9rem; margin-top: 1.4rem; }}
+  h1 {{ font-size: 1.4rem; }} h2 {{ font-size: 1rem; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2.2rem; border-top: 1px solid #3A3A3A; padding-top: 1rem; }} h3 {{ font-size: 0.9rem; margin-top: 1.4rem; }}
   code {{ background: #1f1e24; padding: 0 0.2rem; word-break: break-all; }} a {{ color: inherit; }}
 </style>
 </head>
