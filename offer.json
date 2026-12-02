@@ -137,12 +137,12 @@
     "ledger": "The lens door keeps a ledger of addresses made, loads and invoices. It holds no material and no name."
   },
   "site": "https://proofbridge.nl/",
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "record_of_the_ended_path": {
     "requests_listed": 0,
     "completed": 0,
     "declined": 0,
-    "computed_on": "2026-12-01"
+    "computed_on": "2026-12-02"
   },
   "this_as_page": "https://proofbridge.nl/agents/",
   "this_as_markdown": "https://proofbridge.nl/agents/index.md",

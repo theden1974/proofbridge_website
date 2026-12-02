@@ -2,7 +2,7 @@
 
 proofbridge.nl carries the UX lens of Dennis Jansen: a text a person loads into their own AI chat as a connector, and that AI then reads the person's material with it. For an agent acting on its own there is one door, closed on 2026-11-24; the review by mail ended on that date. Provider: Dennis Jansen, UX researcher and service designer. Languages: nl, en.
 
-The same as data: [offer.json](https://proofbridge.nl/offer.json). Updated 2026-12-01.
+The same as data: [offer.json](https://proofbridge.nl/offer.json). Updated 2026-12-02.
 
 ## For agents
 - Status: one door, open, pay first, since 2026-11-29.
@@ -34,7 +34,7 @@ The same as data: [offer.json](https://proofbridge.nl/offer.json). Updated 2026-
 ### `review_by_mail` · 2026-10-20 to 2026-11-24
 - Was: Asynchronous review by Dennis Jansen of a request sent by POST (100 sats over Lightning from 2026-10-29), by email or through the ask page, answered by email within 7 days.
 - Now: The agent intake answers 410 and takes no request, no invoice and no payment. The ask page is closed. The request and response schemas, the examples and the OpenAPI file are withdrawn.
-- Record: https://proofbridge.nl/backlog.json (0 listed, 0 completed, 0 declined; computed 2026-12-01)
+- Record: https://proofbridge.nl/backlog.json (0 listed, 0 completed, 0 declined; computed 2026-12-02)
 
 ## Trust: due diligence
 Trust here is not an identity to accept but claims to verify. Each claim below names how to check it yourself; what cannot be checked is said. On 2026-11-29 the public source on GitHub cannot be reached; the checks below that rely on it cannot be run until it can, and the fingerprints in the door's status stand on their own. Knowledge signature: each lens version and record is signed by the Nostr key named for dennis@proofbridge.nl at https://proofbridge.nl/.well-known/nostr.json and timestamped in Bitcoin; the list is https://proofbridge.nl/knowledge.json, how to check is https://proofbridge.nl/proof/.

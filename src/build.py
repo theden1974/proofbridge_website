@@ -60,7 +60,7 @@ page = f'''<!DOCTYPE html>
 <meta property="og:type" content="profile">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,500&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,300;0,400;0,500;0,900;1,900&display=swap" rel="stylesheet">
 <script type="application/ld+json">
 {json.dumps(ld, indent=2, ensure_ascii=False)}
 </script>
@@ -74,17 +74,17 @@ page = f'''<!DOCTYPE html>
     --s1: clamp(1.25rem, 1.19rem + 0.31vw, 1.5rem);
     --s3: clamp(1.95rem, 1.6rem + 1.2vw, 2.6rem);
     --s5: clamp(2.4rem, 1.9rem + 2.4vw, 4rem);
-    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    --mono: "Libre Franklin", system-ui, sans-serif;
   }}
   html {{ background: var(--paper); color: var(--ink); }}
-  body {{ font-family: "DM Sans", system-ui, -apple-system, Helvetica, sans-serif; font-weight: 300; font-size: var(--s0); line-height: 1.55; }}
+  body {{ font-family: "Libre Franklin", system-ui, sans-serif; font-weight: 300; font-size: var(--s0); line-height: 1.55; }}
   .wrap {{ max-width: 68rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem); }}
   .bar {{ display: flex; justify-content: space-between; align-items: center; padding: 1.4rem 0; }}
   .label {{ font-family: var(--mono); font-size: var(--s-1); letter-spacing: 0.06em; text-transform: uppercase; color: var(--grey); display: block; margin-bottom: 0.9rem; }}
   .bar .label {{ margin: 0; }}
   .bar a {{ color: var(--ink); text-decoration: none; }}
   .intro {{ padding: clamp(3rem, 10vh, 7rem) 0 clamp(2.5rem, 7vh, 5rem); border-bottom: 1px solid var(--line); }}
-  .intro h1 {{ font-weight: 500; font-size: var(--s5); line-height: 1.08; letter-spacing: -0.02em; max-width: 22ch; }}
+  .intro h1 {{ font-weight: 900; font-size: var(--s5); line-height: 1.08; letter-spacing: -0.02em; max-width: 22ch; }}
   .intro p {{ font-size: var(--s1); color: var(--grey); max-width: 38ch; margin-top: 1.4rem; }}
   .vp .proof {{ margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--grey); font-size: var(--s-1); line-height: 1.5; }}
   .vp .proof .label {{ margin-bottom: 0.4rem; }}
@@ -109,6 +109,8 @@ page = f'''<!DOCTYPE html>
   }}
   /* dual-colour headers (his 2026-12-01): the turn in orange, split only at a grammatical seam, same size and weight */
   .turn {{ color: var(--turn); }}
+  /* one font family and the logo (his 2026-12-02): Libre Franklin throughout; the logo in Libre Franklin Black Italic, lowercase, white on the orange bar */
+  .bar a.logo, a.logo {{ display: inline-block; background: #FF6A00; color: #fff; font: italic 900 1.3rem/1 "Libre Franklin", system-ui, sans-serif; letter-spacing: -0.02em; padding: .28em .55em .38em; text-decoration: none; white-space: nowrap; text-transform: none; margin: 0; }}
 {HIRE_CSS}
 </style>
 </head>
@@ -116,7 +118,7 @@ page = f'''<!DOCTYPE html>
 <div class="wrap">
 
 <header class="bar">
-  <span class="label">proofbridge</span>
+  <a class="logo" href="/">proofbridge</a>
   <a class="label" href="https://interactiondesign.nl/">Dennis Jansen ↗</a>
 </header>
 
@@ -232,10 +234,11 @@ agents_html = f"""<!DOCTYPE html>
 <link rel="canonical" href="https://proofbridge.nl/agents/">
 <link rel="alternate" type="text/markdown" href="/agents/index.md">
 <link rel="alternate" type="application/json" href="/offer.json">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,300;0,400;0,500;0,900;1,900&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after {{ box-sizing: border-box; }}
   html {{ background: #111014; color: #ECECEC; color-scheme: dark; }}
-  body {{ font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 0.9rem; line-height: 1.55; max-width: 60rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2rem) 4rem; overflow-wrap: anywhere; }}
+  body {{ font-family: "Libre Franklin", system-ui, sans-serif; font-weight: 300; font-size: 0.95rem; line-height: 1.55; max-width: 60rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2rem) 4rem; overflow-wrap: anywhere; }}
   h1 {{ font-size: 1.4rem; }} h2 {{ font-size: 1rem; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2.2rem; border-top: 1px solid #3A3A3A; padding-top: 1rem; }} h3 {{ font-size: 0.9rem; margin-top: 1.4rem; }}
   code {{ background: #1f1e24; padding: 0 0.2rem; word-break: break-all; }} a {{ color: inherit; }}
 </style>

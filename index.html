@@ -15,14 +15,14 @@
 <meta property="og:type" content="profile">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,500&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,300;0,400;0,500;0,900;1,900&display=swap" rel="stylesheet">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebPage",
   "url": "https://proofbridge.nl/",
   "name": "proofbridge · Dennis Jansen",
-  "dateModified": "2026-12-01",
+  "dateModified": "2026-12-02",
   "description": "I find the real problem before you build the wrong solution.",
   "mainEntity": {
     "@type": "Person",
@@ -52,17 +52,17 @@
     --s1: clamp(1.25rem, 1.19rem + 0.31vw, 1.5rem);
     --s3: clamp(1.95rem, 1.6rem + 1.2vw, 2.6rem);
     --s5: clamp(2.4rem, 1.9rem + 2.4vw, 4rem);
-    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    --mono: "Libre Franklin", system-ui, sans-serif;
   }
   html { background: var(--paper); color: var(--ink); }
-  body { font-family: "DM Sans", system-ui, -apple-system, Helvetica, sans-serif; font-weight: 300; font-size: var(--s0); line-height: 1.55; }
+  body { font-family: "Libre Franklin", system-ui, sans-serif; font-weight: 300; font-size: var(--s0); line-height: 1.55; }
   .wrap { max-width: 68rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem); }
   .bar { display: flex; justify-content: space-between; align-items: center; padding: 1.4rem 0; }
   .label { font-family: var(--mono); font-size: var(--s-1); letter-spacing: 0.06em; text-transform: uppercase; color: var(--grey); display: block; margin-bottom: 0.9rem; }
   .bar .label { margin: 0; }
   .bar a { color: var(--ink); text-decoration: none; }
   .intro { padding: clamp(3rem, 10vh, 7rem) 0 clamp(2.5rem, 7vh, 5rem); border-bottom: 1px solid var(--line); }
-  .intro h1 { font-weight: 500; font-size: var(--s5); line-height: 1.08; letter-spacing: -0.02em; max-width: 22ch; }
+  .intro h1 { font-weight: 900; font-size: var(--s5); line-height: 1.08; letter-spacing: -0.02em; max-width: 22ch; }
   .intro p { font-size: var(--s1); color: var(--grey); max-width: 38ch; margin-top: 1.4rem; }
   .vp .proof { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--grey); font-size: var(--s-1); line-height: 1.5; }
   .vp .proof .label { margin-bottom: 0.4rem; }
@@ -87,6 +87,8 @@
   }
   /* dual-colour headers (his 2026-12-01): the turn in orange, split only at a grammatical seam, same size and weight */
   .turn { color: var(--turn); }
+  /* one font family and the logo (his 2026-12-02): Libre Franklin throughout; the logo in Libre Franklin Black Italic, lowercase, white on the orange bar */
+  .bar a.logo, a.logo { display: inline-block; background: #FF6A00; color: #fff; font: italic 900 1.3rem/1 "Libre Franklin", system-ui, sans-serif; letter-spacing: -0.02em; padding: .28em .55em .38em; text-decoration: none; white-space: nowrap; text-transform: none; margin: 0; }
   .hire-open { font: inherit; color: var(--ink, var(--fg)); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.15em; min-height: 44px; }
   dialog#hire { width: min(34rem, calc(100vw - 2rem)); margin: auto; padding: 1.618rem; background: var(--paper, var(--bg)); color: var(--ink, var(--fg)); border: 1px solid var(--line); border-radius: 0.6rem; }
   dialog#hire::backdrop { background: rgba(0, 0, 0, 0.6); }
@@ -110,7 +112,7 @@
 <div class="wrap">
 
 <header class="bar">
-  <span class="label">proofbridge</span>
+  <a class="logo" href="/">proofbridge</a>
   <a class="label" href="https://interactiondesign.nl/">Dennis Jansen ↗</a>
 </header>
 
