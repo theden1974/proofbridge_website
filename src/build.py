@@ -111,10 +111,17 @@ page = f'''<!DOCTYPE html>
   .turn {{ color: var(--turn); }}
   /* one font family and the logo (his 2026-12-02): Libre Franklin throughout; the logo in Libre Franklin Black Italic, lowercase, white on the orange bar */
   .bar a.logo, a.logo {{ display: inline-block; background: #FF6A00; color: #fff; font: italic 900 1.3rem/1 "Libre Franklin", system-ui, sans-serif; letter-spacing: -0.02em; padding: .28em .55em .38em; text-decoration: none; white-space: nowrap; text-transform: none; margin: 0; }}
+  /* the lens light (his 2026-12-02): the dark is the assumption, the light is the lens, what it shows is what is there. Decoration only, behind the top block; texture generated with Grok Imagine by Dennis Jansen */
+  .lens {{ position: absolute; top: 0; left: 0; right: 0; height: var(--lh, 34rem); pointer-events: none; overflow: hidden; z-index: 0; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }}
+  .lens::before, .lens::after {{ content: ""; position: absolute; inset: 0; background: url(assets/lens-bg.webp) center / cover no-repeat; }}
+  .lens::before {{ opacity: .35; }}
+  .lens::after {{ filter: brightness(2.6); -webkit-mask-image: radial-gradient(circle var(--r, 15rem) at var(--x, 72%) var(--y, 42%), #000 0, rgba(0,0,0,.45) 45%, transparent 100%); mask-image: radial-gradient(circle var(--r, 15rem) at var(--x, 72%) var(--y, 42%), #000 0, rgba(0,0,0,.45) 45%, transparent 100%); }}
+  .wrap {{ position: relative; z-index: 1; }}
 {HIRE_CSS}
 </style>
 </head>
 <body>
+<div class="lens" aria-hidden="true"></div>
 <div class="wrap">
 
 <header class="bar">
@@ -139,6 +146,21 @@ page = f'''<!DOCTYPE html>
 
 </div>
 {HIRE_DIALOG}
+<script>
+/* the lens light follows the pointer or the finger; it rests in place when motion is reduced */
+(function () {{
+  var L = document.querySelector('.lens'), I = document.querySelector('.intro'); if (!L || !I) return;
+  function size() {{ L.style.setProperty('--lh', Math.round(I.getBoundingClientRect().bottom + scrollY + 40) + 'px'); }}
+  size(); addEventListener('resize', size);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var x = 0, y = 0, raf = 0;
+  function put() {{ raf = 0; L.style.setProperty('--x', x + 'px'); L.style.setProperty('--y', y + 'px'); }}
+  function at(cx, cy) {{ x = cx; y = cy + scrollY; if (!raf) raf = requestAnimationFrame(put); }}
+  addEventListener('pointermove', function (e) {{ at(e.clientX, e.clientY); }}, {{ passive: true }});
+  addEventListener('pointerdown', function (e) {{ at(e.clientX, e.clientY); }}, {{ passive: true }});
+  addEventListener('touchmove', function (e) {{ var t = e.touches[0]; if (t) at(t.clientX, t.clientY); }}, {{ passive: true }});
+}})();
+</script>
 </body>
 </html>
 '''
