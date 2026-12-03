@@ -97,7 +97,15 @@ def cf_env():
     e = dict(os.environ); e['CLOUDFLARE_API_TOKEN'] = open(TOKEN).read().strip(); return e
 
 def get(url):
-    with urllib.request.urlopen(url, timeout=20) as r: return json.loads(r.read().decode())
+    # Python on a Mac often lacks the certificate store, and some sites refuse Python's default name: try with a plain
+    # browser-like name first, then fall back to the Mac's own curl (system certificates). Says why when both fail.
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'proofbridge-release/1 (+https://proofbridge.nl/proof/)', 'Cache-Control': 'no-cache'})
+        with urllib.request.urlopen(req, timeout=20) as r: return json.loads(r.read().decode())
+    except Exception as first:
+        r = subprocess.run(['curl', '-sS', '--fail', '-m', '20', url], capture_output=True, text=True)
+        if r.returncode == 0: return json.loads(r.stdout)
+        raise RuntimeError(f'python: {first}; curl: {r.stderr.strip()}')
 
 # ---------------------------------------------------------------- prepare
 def prepare(a):
@@ -224,7 +232,7 @@ def seal(a):
 
 def DOOR_COMMITTED(v):
     try: return any(c.get('version') == v for c in get(DOOR + '/mcp/status').get('commitments', []))
-    except Exception: return None
+    except Exception as x: say('   (reading the door: ' + str(x)[:300] + ')'); return None
 
 # ---------------------------------------------------------------- signed
 def signed(a):
