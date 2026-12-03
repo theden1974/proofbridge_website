@@ -33,6 +33,7 @@ const DOOR_VERSION = '0.8.1';
 const COMMITMENTS = [
   { version: 'v0', sha256: '031bcd5e99a2fce0d7b3626db6609f0e260382f4444b219f84d5c1ce943afe4e', committed: '2026-11-08', where: 'worker/src/lens-package.txt in this repository', note: 'The first lens text, before the versioned CD. Served only when no versioned CD is in the sealed place.', proof_sha256: null },
   { version: 'v4', sha256: 'a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f', committed: '2026-11-25', where: 'the door\'s sealed place; the text is not public', note: 'The first versioned CD (format 1).', proof_sha256: null },
+  { version: 'v5', sha256: 'e6b9dc42dfb6657e8856f7ad7ca7d68ba5ef47b4e213bf0bf9723ee60b0ad394', committed: '2026-12-03', where: 'the door\'s sealed place; the text is not public', note: 'v5 is built from the new studio\'s 130 pattern documents instead of the 21 vocabulary containers: each pattern carries its brief and its tests in its newest document version, restated without quoted words, case numbers or names, and up to three field items written new for the lens, each pointing to the case it comes from; the verbatim passages and early lines that v4 carried, and its standing and candidate sections, are no longer in the lens.', proof_sha256: 'ff97bb55b7a9727181ccb8e6a46d6cc36da4419a2cd6dad13a7b3b9aa81432a5' },
 ];
 const MAX_BODY = 120_000, MAX_BATCH = 4, MAX_READING = 40_000;
 const PAGE = 'https://proofbridge.nl/mcp/?from=door';

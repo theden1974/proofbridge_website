@@ -9,11 +9,16 @@ key, in his own app; nothing here touches his nsec.
 Run on his Mac, from this folder (the proofbridge kit). Four commands, each one his word:
 
   python3 release.py prepare v5 --text <lens.txt> --note "<change note>" [--proof <proof file> | --proof-sha256 <hex>]
+      (or --text-sha256 <hex> in place of --text: the public part only, without the text; the REFLECT chair uses this in the
+      GitHub copy, so the text never leaves his Mac; then `seal` places the text)
       fingerprints the text, writes the door's commitment, the sealed value, the knowledge record, the knowledge list,
       the agent files, stamps the record in Bitcoin (when the `ots` tool is installed), builds the site. Changes nothing online.
   python3 release.py go v5 [--site]
       puts it online in the only safe order: door first (commitment), then the text in the sealed place; reads the door back.
       --site also deploys the site (needs Pages permission on the key; otherwise upload the zip by hand).
+  python3 release.py seal v5 --text <lens.txt>
+      after the door with the commitment is live (deploy_sites.py --door): checks the text against the committed fingerprint,
+      puts it in the sealed place, reads the door back. (Route of 2026-12-03: GitHub is the record.)
   python3 release.py signed v5 --naddr <naddr1...>
       after he posted the record as an article from his own Nostr app: fills the article into the knowledge list, rebuilds the site.
   python3 release.py upgrade
@@ -98,10 +103,14 @@ def get(url):
 def prepare(a):
     v = a.version
     if not re.fullmatch(r'v\d+', v): stop('a version is v and a number, e.g. v5')
-    text = open(a.text, 'rb').read()
-    try: text.decode('utf-8')
-    except UnicodeDecodeError: stop('the lens text is not UTF-8 text')
-    fp = sha(text)
+    if a.text:
+        text = open(a.text, 'rb').read()
+        try: text.decode('utf-8')
+        except UnicodeDecodeError: stop('the lens text is not UTF-8 text')
+        fp = sha(text)
+    else:
+        if not re.fullmatch(r'[0-9a-f]{64}', a.text_sha256): stop('--text-sha256 is 64 hex characters')
+        text, fp = None, a.text_sha256
     src, have = commitments()
     if any(x == v for x, _ in have): stop(f'{v} is already committed in the door')
     if any(f == fp for _, f in have): stop('this exact text is already committed under another version')
@@ -119,8 +128,9 @@ def prepare(a):
     i = src.index('];', src.index('const COMMITMENTS = ['))
     open(MCP, 'w', encoding='utf-8').write(src[:i] + line + src[i:])
     # 2. the sealed value (goes to KV key cd:<v> in `go`)
-    os.makedirs(os.path.join(BUILD, v), exist_ok=True)
-    json.dump({'version': v, 'text': text.decode('utf-8')}, open(os.path.join(BUILD, v, 'kv-value.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    if text is not None:
+        os.makedirs(os.path.join(BUILD, v), exist_ok=True)
+        json.dump({'version': v, 'text': text.decode('utf-8')}, open(os.path.join(BUILD, v, 'kv-value.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     # 3. the knowledge record, in the site and next to the release
     rec = record_text(v, fp, prev_v, prev_fp, note, proof)
     os.makedirs(PROOF, exist_ok=True)
@@ -149,7 +159,8 @@ def prepare(a):
     say(f'\nPrepared {v}. Fingerprint {fp}. Previous {prev_v}. Nothing is online yet.')
     say(f'Record: {out}/record-ux-lens-{v}.md{clip}')
     say('Bitcoin timestamp: ' + ('made (record-ux-lens-%s.md.ots).' % v if stamped else 'drag the record file onto opentimestamps.org and save the .ots next to it in proof/ and in the release folder.'))
-    say(f'\nNext:  python3 release.py go {v}')
+    if text is None: say(f'\nNext (GitHub route): commit and push; then on his Mac  python3 ~/proofbridge/deploy_sites.py --door  and  python3 release.py seal {v} --text <lens file>')
+    else: say(f'\nNext:  python3 release.py go {v}')
 
 # ---------------------------------------------------------------- go
 def go(a):
@@ -179,6 +190,42 @@ def go(a):
     say(f'Then post the record as an article from your Nostr app (title "Knowledge record: UX lens {v}", topics knowledgesignature, uxlens, proofbridge),')
     say(f'copy its link and run:  python3 release.py signed {v} --naddr <naddr1...>')
 
+# ---------------------------------------------------------------- seal
+def seal(a):
+    v = a.version
+    text = open(a.text, 'rb').read()
+    try: text.decode('utf-8')
+    except UnicodeDecodeError: stop('the lens text is not UTF-8 text')
+    fp = sha(text)
+    _, have = commitments()
+    c = dict(have).get(v)
+    if not c: stop(f'{v} is not committed in the door file of this copy')
+    if c != fp: stop(f'this text is not the committed {v}: it has fingerprint {fp[:12]}, the commitment says {c[:12]}')
+    live = DOOR_COMMITTED(v)
+    if live is None: stop('could not read the door status (' + DOOR + '/mcp/status); nothing was placed')
+    if not live: stop(f'the live door does not list {v} yet: run  python3 ~/proofbridge/deploy_sites.py --door  first; nothing was placed')
+    env = cf_env()
+    if not os.path.isdir(os.path.join(WORKER, 'node_modules')): subprocess.run(['npm', 'ci', '--silent'], cwd=WORKER, check=True)
+    import tempfile, time
+    kv = os.path.join(tempfile.mkdtemp(), 'kv-value.json')
+    json.dump({'version': v, 'text': text.decode('utf-8')}, open(kv, 'w', encoding='utf-8'), ensure_ascii=False)
+    say(f'1/2 placing {v} ({fp[:12]}) in the sealed place ...')
+    lst = subprocess.run(['npx', 'wrangler', 'kv', 'namespace', 'list'], cwd=WORKER, env=env, check=True, capture_output=True, text=True).stdout
+    ns = [n for n in json.loads(lst[lst.index('['):]) if 'AGENT_LAYER' in n.get('title', '')]
+    if len(ns) != 1: stop('could not find exactly one AGENT_LAYER namespace; nothing was placed')
+    subprocess.run(['npx', 'wrangler', 'kv', 'key', 'put', f'cd:{v}', '--path', kv, '--namespace-id', ns[0]['id'], '--remote'], cwd=WORKER, env=env, check=True)
+    os.remove(kv)
+    say('2/2 reading the door back (it refreshes within a minute) ...')
+    time.sleep(65)
+    s = get(DOOR + '/lens/version?t=' + str(int(time.time())))
+    n, f = s['newest'], s.get('free_sessions_get') or {}
+    ok = n['version'] == v and n['fingerprint'] == fp
+    say(f"   newest: {n['version']} {n['fingerprint'][:12]}   free sessions get: {f.get('version')} {str(f.get('fingerprint',''))[:12]}   {'OK' if ok else 'NOT YET: run  curl -s ' + DOOR + '/lens/version  again in a minute'}")
+
+def DOOR_COMMITTED(v):
+    try: return any(c.get('version') == v for c in get(DOOR + '/mcp/status').get('commitments', []))
+    except Exception: return None
+
 # ---------------------------------------------------------------- signed
 def signed(a):
     if not a.naddr.startswith('naddr1'): stop('the article link starts with naddr1')
@@ -198,10 +245,11 @@ def upgrade(a):
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 sp = p.add_subparsers(dest='cmd', required=True)
-x = sp.add_parser('prepare'); x.add_argument('version'); x.add_argument('--text', required=True); x.add_argument('--note', required=True)
+x = sp.add_parser('prepare'); x.add_argument('version'); t = x.add_mutually_exclusive_group(required=True); t.add_argument('--text'); t.add_argument('--text-sha256'); x.add_argument('--note', required=True)
 g = x.add_mutually_exclusive_group(); g.add_argument('--proof'); g.add_argument('--proof-sha256')
 x = sp.add_parser('go'); x.add_argument('version'); x.add_argument('--site', action='store_true')
+x = sp.add_parser('seal'); x.add_argument('version'); x.add_argument('--text', required=True)
 x = sp.add_parser('signed'); x.add_argument('version'); x.add_argument('--naddr', required=True)
 sp.add_parser('upgrade')
 a = p.parse_args()
-{'prepare': prepare, 'go': go, 'signed': signed, 'upgrade': upgrade}[a.cmd](a)
+{'prepare': prepare, 'go': go, 'seal': seal, 'signed': signed, 'upgrade': upgrade}[a.cmd](a)

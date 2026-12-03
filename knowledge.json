@@ -31,6 +31,19 @@
         "state": "submitted to OpenTimestamps calendars (alice, bob, finney); anchored in a Bitcoin block within hours; the .ots here is the first form and is upgraded once anchored",
         "check": "opentimestamps.org: drop the record file and this .ots"
       }
+    },
+    {
+      "id": "ux-lens-v5",
+      "title": "Knowledge record: UX lens v5",
+      "about_sha256": "e6b9dc42dfb6657e8856f7ad7ca7d68ba5ef47b4e213bf0bf9723ee60b0ad394",
+      "previous_sha256": "a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f",
+      "committed": "2026-12-03",
+      "note": "v5 is built from the new studio's 130 pattern documents instead of the 21 vocabulary containers: each pattern carries its brief and its tests in its newest document version, restated without quoted words, case numbers or names, and up to three field items written new for the lens, each pointing to the case it comes from; the verbatim passages and early lines that v4 carried, and its standing and candidate sections, are no longer in the lens.",
+      "proof_sha256": "ff97bb55b7a9727181ccb8e6a46d6cc36da4419a2cd6dad13a7b3b9aa81432a5",
+      "record_file": "https://proofbridge.nl/proof/record-ux-lens-v5.md",
+      "record_file_sha256": "302b3553ceabe5555f45817af879c19c1e4501373ea89183272b3cef460997b3",
+      "nostr_article": "pending: to be posted from the key above",
+      "bitcoin_timestamp": "pending: OpenTimestamps proof of the record file"
     }
   ],
   "design_assets": [
