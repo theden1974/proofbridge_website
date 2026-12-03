@@ -107,6 +107,24 @@ def get(url):
         if r.returncode == 0: return json.loads(r.stdout)
         raise RuntimeError(f'python: {first}; curl: {r.stderr.strip()}')
 
+def agent_layer(env):
+    """The door's sealed place. wrangler made it on the first deploy and named it itself (e.g. proofbridge-send-agent-layer),
+    so match the name loosely; the id can also be given in ~/proofbridge/agent-layer-id.txt. Stops, naming what it saw, when unsure."""
+    f = os.path.expanduser('~/proofbridge/agent-layer-id.txt')
+    if os.path.exists(f):
+        x = open(f).read().strip()
+        if re.fullmatch(r'[0-9a-f]{32}', x): return x
+    lst = subprocess.run(['npx', 'wrangler', 'kv', 'namespace', 'list'], cwd=WORKER, env=env, check=True, capture_output=True, text=True).stdout
+    allns = json.loads(lst[lst.index('['):])
+    key = lambda t: re.sub(r'[^a-z]', '', t.lower())
+    ns = [n for n in allns if 'agentlayer' in key(n.get('title', ''))]
+    if len(ns) > 1: ns = [n for n in ns if 'proofbridge' in key(n.get('title', ''))] or ns
+    if len(ns) != 1:
+        say('   namespaces seen: ' + ', '.join(f"{n.get('title')} ({n.get('id', '')[:8]})" for n in allns))
+        stop('could not tell which namespace is the door\'s sealed place; nothing was placed. Put its id (Workers KV in the dashboard) in ~/proofbridge/agent-layer-id.txt and run again.')
+    say(f"   sealed place: {ns[0]['title']} ({ns[0]['id'][:8]})")
+    return ns[0]['id']
+
 # ---------------------------------------------------------------- prepare
 def prepare(a):
     v = a.version
@@ -181,10 +199,8 @@ def go(a):
     say('1/3 deploying the door (the commitment goes public first) ...')
     subprocess.run(['npx', 'wrangler', 'deploy'], cwd=WORKER, env=env, check=True)
     say('2/3 placing the text in the sealed place ...')
-    lst = subprocess.run(['npx', 'wrangler', 'kv', 'namespace', 'list'], cwd=WORKER, env=env, check=True, capture_output=True, text=True).stdout
-    ns = [n for n in json.loads(lst[lst.index('['):]) if 'AGENT_LAYER' in n.get('title', '')]
-    if len(ns) != 1: stop('could not find exactly one AGENT_LAYER namespace; place cd:%s by hand in the dashboard (Workers KV) with the content of %s' % (v, kv))
-    subprocess.run(['npx', 'wrangler', 'kv', 'key', 'put', f'cd:{v}', '--path', kv, '--namespace-id', ns[0]['id'], '--remote'], cwd=WORKER, env=env, check=True)
+    nsid = agent_layer(env)
+    subprocess.run(['npx', 'wrangler', 'kv', 'key', 'put', f'cd:{v}', '--path', kv, '--namespace-id', nsid, '--remote'], cwd=WORKER, env=env, check=True)
     if a.site:
         say('   deploying the site ...')
         r = subprocess.run(['npx', 'wrangler', 'pages', 'deploy', os.path.join(BUILD, 'site'), '--project-name', 'proofbridge', '--commit-dirty=true'], cwd=WORKER, env=env)
@@ -218,10 +234,8 @@ def seal(a):
     kv = os.path.join(tempfile.mkdtemp(), 'kv-value.json')
     json.dump({'version': v, 'text': text.decode('utf-8')}, open(kv, 'w', encoding='utf-8'), ensure_ascii=False)
     say(f'1/2 placing {v} ({fp[:12]}) in the sealed place ...')
-    lst = subprocess.run(['npx', 'wrangler', 'kv', 'namespace', 'list'], cwd=WORKER, env=env, check=True, capture_output=True, text=True).stdout
-    ns = [n for n in json.loads(lst[lst.index('['):]) if 'AGENT_LAYER' in n.get('title', '')]
-    if len(ns) != 1: stop('could not find exactly one AGENT_LAYER namespace; nothing was placed')
-    subprocess.run(['npx', 'wrangler', 'kv', 'key', 'put', f'cd:{v}', '--path', kv, '--namespace-id', ns[0]['id'], '--remote'], cwd=WORKER, env=env, check=True)
+    nsid = agent_layer(env)
+    subprocess.run(['npx', 'wrangler', 'kv', 'key', 'put', f'cd:{v}', '--path', kv, '--namespace-id', nsid, '--remote'], cwd=WORKER, env=env, check=True)
     os.remove(kv)
     say('2/2 reading the door back (it refreshes within a minute) ...')
     time.sleep(65)
