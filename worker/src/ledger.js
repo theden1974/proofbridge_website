@@ -31,6 +31,9 @@ export class LensLedger extends DurableObject {
     try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN win_until INTEGER DEFAULT 0`); } catch {}
     try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN sessions INTEGER DEFAULT 0`); } catch {}
     try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN win_paid INTEGER DEFAULT 0`); } catch {}
+    // the DTAP lanes (his 2026-12-03 14:35): a sandbox address may carry a lane, 't' (test) or 'a' (acceptance); '' = the
+    // existing sandbox, which gets what production's newest is. See lanes.js.
+    try { this.sql.exec(`ALTER TABLE addresses ADD COLUMN lane TEXT DEFAULT ''`); } catch {}
   }
 
   // the agent door's signing key: made once here, never leaves the ledger except to the worker that signs and checks tokens
@@ -50,14 +53,16 @@ export class LensLedger extends DurableObject {
   }
 
   // one sandbox address per invited person (the login's email), given again on each visit; a switched-off one is replaced
-  mintSandbox(email) {
-    const who = 'sandbox:' + String(email || '').toLowerCase().slice(0, 120);
+  // with a lane ('t' or 'a'): one address per person per lane, marked with that lane; the lane's page alone hands it out
+  mintSandbox(email, lane = '') {
+    const ln = lane === 't' || lane === 'a' ? lane : '';
+    const who = 'sandbox:' + (ln ? ln + ':' : '') + String(email || '').toLowerCase().slice(0, 120);
     const r = this.sql.exec(`SELECT key FROM addresses WHERE sandbox=1 AND client=? AND off=0 ORDER BY created DESC LIMIT 1`, who).toArray();
     if (r.length) return { ok: true, key: r[0].key, reused: true };
     const bytes = crypto.getRandomValues(new Uint8Array(24));
     const key = [...bytes].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-    this.sql.exec(`INSERT INTO addresses (key, created, ip_hash, client, last_seen, sandbox) VALUES (?, ?, '', ?, ?, 1)`, key, Date.now(), who, Date.now());
-    this.event(key, 'mint_sandbox', '');
+    this.sql.exec(`INSERT INTO addresses (key, created, ip_hash, client, last_seen, sandbox, lane) VALUES (?, ?, '', ?, ?, 1, ?)`, key, Date.now(), who, Date.now(), ln);
+    this.event(key, 'mint_sandbox', ln ? 'lane ' + ln : '');
     return { ok: true, key };
   }
 
@@ -109,7 +114,7 @@ export class LensLedger extends DurableObject {
     const now = Date.now(), inWindow = a.win_until > now;
     if (a.sandbox) {
       this.sql.exec(`UPDATE addresses SET frames=frames+1, sessions=sessions+?, win_until=? WHERE key=?`, inWindow ? 0 : 1, inWindow ? a.win_until : now + winMs, key);
-      this.event(key, 'frame_sandbox', inWindow ? 'same session' : 'new session', size, ms); return { ok: true, paid: false, sandbox: true };
+      this.event(key, 'frame_sandbox', (a.lane ? 'lane ' + a.lane + ', ' : '') + (inWindow ? 'same session' : 'new session'), size, ms); return { ok: true, paid: false, sandbox: true, lane: a.lane || '' };
     }
     // inside a session: the same session, unless a free session asks for the newest (that opens a paid one)
     if (inWindow && !(wantNewest && !a.win_paid)) { this.sql.exec(`UPDATE addresses SET frames=frames+1 WHERE key=?`, key); this.event(key, 'frame', 'same session', size, ms); return { ok: true, paid: !!a.win_paid, same_session: true, window_until: a.win_until }; }

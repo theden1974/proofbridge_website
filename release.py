@@ -24,6 +24,9 @@ Run on his Mac, from this folder (the proofbridge kit). Four commands, each one 
   python3 release.py upgrade
       a few hours later: upgrades every pending Bitcoin timestamp (needs `ots`), rebuilds the site.
 
+Since 2026-12-03 (the DTAP street): `prepare` releases only the text on lane A (/sandbox_acceptation), the candidate he tested on
+lane T and accepted with lanes.py; any other text stops there.
+
 Secrets: the Cloudflare key is read from ~/proofbridge/cf-token.txt inside the command and never printed. Nothing else secret is used.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, urllib.request, zipfile, datetime
@@ -137,6 +140,11 @@ def prepare(a):
     else:
         if not re.fullmatch(r'[0-9a-f]{64}', a.text_sha256): stop('--text-sha256 is 64 hex characters')
         text, fp = None, a.text_sha256
+    # the DTAP street (his 2026-12-03 14:35, "only production versions are pushed to free and paid"): only the text on lane A
+    # (/sandbox_acceptation), the one he tested on T and accepted, can be released; one byte different is a new candidate at T
+    try: acc = (((get(DOOR + '/mcp/status').get('lanes') or {}).get('acceptance') or {}).get('serves') or {}).get('fingerprint')
+    except Exception as x: stop('could not read lane A from the door (' + str(x)[:200] + '); nothing was prepared')
+    if acc != fp: stop(f'this text ({fp[:12]}) is not the candidate on lane A ({(acc or "nothing")[:12]}): a release goes through T and A first (lanes.py); nothing was prepared')
     src, have = commitments()
     if any(x == v for x, _ in have): stop(f'{v} is already committed in the door')
     if any(f == fp for _, f in have): stop('this exact text is already committed under another version')

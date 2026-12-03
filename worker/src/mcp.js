@@ -24,9 +24,10 @@
 import PACKAGE from './lens-package.txt';
 import { makeInvoice, lookup } from './pay.js';
 import { satsFor } from './rate.js';
+import { LANES, laneHeld, laneView, laneSourceLine } from './lanes.js';
 
 const PROTO = '2025-06-18';
-const DOOR_VERSION = '0.8.1';
+const DOOR_VERSION = '0.9.0'; // 0.9.0: the DTAP lanes T and A beside production (lanes.js), his 2026-12-03
 // What this door may serve: the fingerprint of every version, public, so the history of this file shows what was committed to and when.
 // Each version carries its change note and, where given, the SHA-256 of its back-end proof of fact (his 2026-11-29 20:30:
 // "a change note in every version. Due diligence and proof of fact"). The proof stays in the back end; its hash is public here, before serving.
@@ -107,6 +108,9 @@ export async function versionView(env) {
   return { newest: pub(n), free_sessions_get: pub(f), held: (await versions(env)).map(pub), rule: 'Paid sessions, agents and the sandbox get the newest version; free sessions get the version ' + Math.max(0, Number(env.FREE_LAG || 1)) + ' behind it while an older one is held.' };
 }
 
+// the text lens_frame returns: one shape for production and for a lane (DTAP point d); only the version field, the note and
+// the source line differ. extra = the newest_version line (production free sessions) or ''
+const frameText = (cd, extra, line, reading) => 'purpose: ' + ABOUT.purpose + '\nwhat_leaves_your_chat: ' + ABOUT.what_leaves_your_chat + '\nverify: ' + ABOUT.verify + '\nresponsibility: ' + ABOUT.responsibility + '\npackage_version: ' + cd.version + '\nfingerprint: ' + cd.fingerprint + '\nversion_note: ' + cd.note + (cd.proof_sha256 ? ' (proof of fact on file, SHA-256 ' + cd.proof_sha256 + ')' : '') + extra + '\nsource_line (end the reading with this exact line): ' + line + '\nthis_reading: ' + reading + '\n\n' + cd.text;
 const rpc = (id, result) => ({ jsonrpc: '2.0', id, result });
 const rpcErr = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 const text = (t, isError = false) => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t, null, 1) }], isError });
@@ -152,7 +156,12 @@ export async function mcpDoor(request, env, mail, parts) {
     if (m.method === 'tools/list') { out.push(rpc(m.id, { tools: TOOLS })); continue; }
     if (m.method !== 'tools/call') { out.push(rpcErr(m.id, -32601, 'method not found')); continue; }
     const name = m.params && m.params.name, args = (m.params && m.params.arguments) || {};
-    if (name === 'lens_about') { out.push(rpc(m.id, text({ ...ABOUT, versions: await versionView(env) }))); continue; }
+    if (name === 'lens_about') {
+      const ab = { ...ABOUT, versions: await versionView(env) };
+      if (addr && addr.sandbox) ab.lanes = await laneView(env); // his list only: which candidate each lane serves (fingerprints, never text)
+      if (addr && addr.sandbox && LANES[addr.lane]) { const L = LANES[addr.lane], h = await laneHeld(env, addr.lane); ab.lane = { lane: L.label, name: L.name, what: L.what, serves: h ? { fingerprint: h.fingerprint, placed: h.placed, note: h.note } : null, note: 'This address is on the ' + L.name + ' lane of the sandbox: lens_frame returns the lane\'s candidate, not a released version. Not counted, not charged.' }; }
+      out.push(rpc(m.id, text(ab))); continue;
+    }
     if (name !== 'lens_frame') { out.push(rpcErr(m.id, -32602, 'unknown tool')); if (ledger && addr) await ledger.event(key, 'error', 'unknown tool ' + clean(name, 40)); else if (ledger) await ledger.count('unknown_tool'); continue; }
     if (!ledger) { out.push(rpc(m.id, text({ status: 'not_available', message: 'The ledger behind this door is not bound. Nothing is wrong with your chat. Tell the builder in one sentence: the lens door is being set up; try later.' }))); continue; }
     if (key === null || !addr) { out.push(rpc(m.id, text(ADDRESS_REQUIRED(key === null)))); await ledger.count(key === null ? 'bare_door' : 'unknown_address'); continue; }
@@ -179,6 +188,13 @@ export async function mcpDoor(request, env, mail, parts) {
         }
       }
       const f = await ledger.frame(key, FREE, 0, Date.now() - t0, WIN, args.newest === true);
+      // a lane address (DTAP T or A): the lane's candidate, never a production version; production never reads a lane
+      if (f.ok && f.sandbox && LANES[f.lane]) {
+        const L = LANES[f.lane], h = await laneHeld(env, f.lane);
+        if (!h) { out.push(rpc(m.id, text({ status: 'lane_empty', message: 'Nothing is wrong with the connection. This address is on the ' + L.name + ' lane of the sandbox, and that lane holds no candidate now. Tell the builder in one sentence; make no reading under the lens\'s name until a candidate is placed.' }))); continue; }
+        out.push(rpc(m.id, text(frameText({ version: 'candidate on lane ' + L.label + ' (' + L.name + ')', fingerprint: h.fingerprint, note: h.note || 'A candidate, not a release.', proof_sha256: null, text: h.text }, '', laneSourceLine(h), 'sandbox, lane ' + L.label + ' (' + L.name + '): not counted, not charged'))));
+        continue;
+      }
       const cd = await served(env, (f.ok && !f.sandbox && !f.paid) ? 'free' : 'newest');
       const top = await served(env, 'newest');
       if (!f.ok && f.error === 'payment_required') {
@@ -196,7 +212,7 @@ export async function mcpDoor(request, env, mail, parts) {
       }
       if (!f.ok) { out.push(rpc(m.id, text({ status: f.error }, true))); continue; }
       const fp = cd.fingerprint;
-      out.push(rpc(m.id, text('purpose: ' + ABOUT.purpose + '\nwhat_leaves_your_chat: ' + ABOUT.what_leaves_your_chat + '\nverify: ' + ABOUT.verify + '\nresponsibility: ' + ABOUT.responsibility + '\npackage_version: ' + cd.version + '\nfingerprint: ' + fp + '\nversion_note: ' + cd.note + (cd.proof_sha256 ? ' (proof of fact on file, SHA-256 ' + cd.proof_sha256 + ')' : '') + (top.version !== cd.version ? '\nnewest_version: ' + top.version + ' (' + top.committed + '): ' + top.note + ' Free sessions get ' + cd.version + '; the newest opens with a paid session. Tell the builder this once, in one sentence.' : '') + '\nsource_line (end the reading with this exact line): ' + sourceLine(cd) + '\nthis_reading: ' + (f.sandbox ? 'sandbox' : f.same_session ? 'same session, not counted again' + (f.paid ? ' (paid)' : '') : f.paid ? 'paid, a new session' : FREE >= 1000 ? 'free, a new session' : 'free, a new session; ' + f.free_left + ' free sessions left on this address' + (f.free_left <= 3 && EUR ? '. Say this once to the builder: after the free sessions, ' + PER_PAY(env) + ' more cost EUR ' + EUR.toFixed(2) + ' in sats over Lightning (https://proofbridge.nl/mcp/#pay).' : '')) + '\n\n' + cd.text)));
+      out.push(rpc(m.id, text(frameText(cd, (top.version !== cd.version ? '\nnewest_version: ' + top.version + ' (' + top.committed + '): ' + top.note + ' Free sessions get ' + cd.version + '; the newest opens with a paid session. Tell the builder this once, in one sentence.' : ''), sourceLine(cd), (f.sandbox ? 'sandbox' : f.same_session ? 'same session, not counted again' + (f.paid ? ' (paid)' : '') : f.paid ? 'paid, a new session' : FREE >= 1000 ? 'free, a new session' : 'free, a new session; ' + f.free_left + ' free sessions left on this address' + (f.free_left <= 3 && EUR ? '. Say this once to the builder: after the free sessions, ' + PER_PAY(env) + ' more cost EUR ' + EUR.toFixed(2) + ' in sats over Lightning (https://proofbridge.nl/mcp/#pay).' : ''))))));
       continue;
     }
 
@@ -227,7 +243,7 @@ async function statusDoor(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, OPTIONS' } });
   const s = env.LEDGER ? await env.LEDGER.getByName('ledger').status() : null;
   const cd = await served(env), vv = await versionView(env);
-  return json(200, { alive: true, source: SOURCE, door: DOOR_VERSION, package: cd.version, fingerprint: cd.fingerprint, versions: vv, commitments: COMMITMENTS, released: env.LENS_FRAME_OPEN === '1', free_sessions: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), free_readings: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), session_hours: Number(env.SESSION_HOURS || 24), sessions_per_payment: PER_PAY(env), price_eur: PRICE_EUR(env), agent_price_eur: Number(env.AGENT_PRICE_EUR || 0), rail: !!env.NWC_INVOICE_URL, now: new Date().toISOString(), ledger: s }, { ...cors, 'cache-control': 'no-store' });
+  return json(200, { alive: true, source: SOURCE, door: DOOR_VERSION, package: cd.version, fingerprint: cd.fingerprint, versions: vv, commitments: COMMITMENTS, lanes: await laneView(env), released: env.LENS_FRAME_OPEN === '1', free_sessions: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), free_readings: Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), session_hours: Number(env.SESSION_HOURS || 24), sessions_per_payment: PER_PAY(env), price_eur: PRICE_EUR(env), agent_price_eur: Number(env.AGENT_PRICE_EUR || 0), rail: !!env.NWC_INVOICE_URL, now: new Date().toISOString(), ledger: s }, { ...cors, 'cache-control': 'no-store' });
 }
 
 // owner's view, read token only (set as a secret; without it this door does not exist)

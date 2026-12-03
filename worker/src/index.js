@@ -5,6 +5,7 @@
 //   /layer  the agent layer: a sealed knowledge package, pay first, then load; closed while its sealed place is empty, see layer.js.
 //   /lens   the agent door: pay first per load (L402), EUR 0.30 in sats at the day's rate; see agent.js.
 //   /mcpsandbox  on interactiondesign.nl only, behind Cloudflare Access (email code): his own test addresses, never counted or charged. See sandbox.js.
+//   /sandbox, /sandbox_acceptation  the DTAP lanes T and A, on interactiondesign.nl only, behind the same login: candidates, never production. See lanes.js.
 //   /agent, /person, /   closed 2026-11-24 (the review by mail ended): 410.
 import { WorkerMailer } from 'worker-mailer';
 import { mcpDoor } from './mcp.js';
@@ -88,6 +89,9 @@ export default {
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
     if (path === '/mcp' || path.startsWith('/mcp/')) return mcpDoor(request, env, mail, path.split('/').slice(2).filter(Boolean));
     if (path === '/mcpsandbox' || path.startsWith('/mcpsandbox/')) return sandboxDoor(request, env, path.split('/').slice(2).filter(Boolean));
+    // the DTAP lanes beside production (his 2026-12-03 14:35): /sandbox = lane T (test), /sandbox_acceptation = lane A; see lanes.js
+    if (path === '/sandbox' || path.startsWith('/sandbox/')) return sandboxDoor(request, env, path.split('/').slice(2).filter(Boolean), 't');
+    if (path === '/sandbox_acceptation' || path.startsWith('/sandbox_acceptation/')) return sandboxDoor(request, env, path.split('/').slice(2).filter(Boolean), 'a');
     if (path === '/lens' || path.startsWith('/lens/')) return agentDoor(request, env, path.split('/')[2] || '');
     if (path === '/hire') return hireDoor(request, env);
     if (path === '/layer' || path.startsWith('/layer/')) return layerDoor(request, env, path.split('/').slice(2).filter(Boolean));

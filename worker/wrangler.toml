@@ -9,7 +9,9 @@ workers_dev = true
 # The sandbox (his 2026-11-29 14:11 and 14:15): interactiondesign.nl/mcpsandbox runs on this worker, behind Cloudflare Access.
 # Access sets the login (email code) and the list of up to 50 people; this worker also checks Access's signed token itself.
 # Two values he sets in the Cloudflare dashboard (Settings, Variables and Secrets), not here: ACCESS_TEAM_DOMAIN, ACCESS_AUD.
-routes = [ { pattern = "interactiondesign.nl/mcpsandbox*", zone_name = "interactiondesign.nl" } ]
+# The DTAP lanes (his 2026-12-03 14:35): /sandbox (T) and /sandbox_acceptation (A) on the same worker, behind the same Access
+# login; Access must also cover these two paths (he adds them to the Access application in the dashboard).
+routes = [ { pattern = "interactiondesign.nl/mcpsandbox*", zone_name = "interactiondesign.nl" }, { pattern = "interactiondesign.nl/sandbox*", zone_name = "interactiondesign.nl" } ]
 keep_vars = true
 
 [vars]

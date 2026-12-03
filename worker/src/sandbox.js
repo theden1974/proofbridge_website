@@ -7,6 +7,10 @@
 // checked against Access's public keys (ACCESS_TEAM_DOMAIN, ACCESS_AUD, both set by him in the dashboard).
 // A sandbox address is an ordinary door address with the sandbox mark in the ledger: never counted, never an invoice.
 // It is given only here. If one leaks, he switches it off in the ledger; that person's next visit gives a new one.
+// The DTAP lanes (his 2026-12-03 14:35; lanes.js): the same page and the same login also serve /sandbox (lane T, the candidate
+// under test) and /sandbox_acceptation (lane A, the accepted candidate). Each lane's page hands out that lane's own address;
+// a lane address gets only that lane's candidate. /mcpsandbox stays as it is: production's newest, uncounted.
+import { LANES, laneHeld } from './lanes.js';
 
 const HOST = 'interactiondesign.nl';
 const DOOR = 'https://proofbridge-send.dennis-f79.workers.dev/mcp/k/';
@@ -36,7 +40,8 @@ async function who(request, env) {
   } catch { return null; }
 }
 
-export async function sandboxDoor(request, env, parts) {
+export async function sandboxDoor(request, env, parts, lane = '') {
+  const L = LANES[lane] || null, base = '/' + (L ? L.path : 'mcpsandbox');
   const email = await who(request, env);
   if (!email) return new Response('Not found', { status: 404, headers: { ...H, 'content-type': 'text/plain; charset=utf-8' } });
   const sub = parts[0] || '';
@@ -44,12 +49,19 @@ export async function sandboxDoor(request, env, parts) {
     if (request.method !== 'POST') return json(405, { ok: false, error: 'method' });
     if (request.headers.get('origin') !== 'https://' + HOST) return json(403, { ok: false, error: 'origin' });
     if (!env.LEDGER) return json(503, { ok: false, error: 'not_available' });
-    try { const r = await env.LEDGER.getByName('ledger').mintSandbox(email); return json(200, { ok: true, address: DOOR + r.key, reused: !!r.reused }); }
+    try { const r = await env.LEDGER.getByName('ledger').mintSandbox(email, L ? L.lane : ''); return json(200, { ok: true, address: DOOR + r.key, reused: !!r.reused, lane: L ? L.label : null }); }
     catch { return json(503, { ok: false, error: 'not_available' }); }
   }
   if (sub) return json(404, { ok: false, error: 'path' });
   if (request.method !== 'GET') return json(405, { ok: false, error: 'method' });
-  return new Response(PAGE.replace('{{who}}', email.replace(/[<>&"]/g, '')), { headers: { ...H, 'content-type': 'text/html; charset=utf-8' } });
+  let page = PAGE.replace('{{who}}', email.replace(/[<>&"]/g, '')).replaceAll('{{base}}', base);
+  if (L) {
+    const h = await laneHeld(env, L.lane);
+    page = page.replace('<title>UX lens sandbox</title>', '<title>' + L.title + '</title>').replace('<h1>UX lens sandbox</h1>', '<h1>' + L.title + '</h1>')
+      .replace('No count, no payment. Always the newest version of the lens.', 'No count, no payment. Lane ' + L.label + ': ' + L.what + '. ' + (h ? 'Now: fingerprint ' + h.fingerprint + (h.placed ? ', placed ' + h.placed : '') + '.' : 'Now: no candidate on this lane.') + ' Never a production version.')
+      .replace('The lens names the reading "sandbox".', 'The reading ends with a source line that names lane ' + L.label + ' and the fingerprint.');
+  }
+  return new Response(page, { headers: { ...H, 'content-type': 'text/html; charset=utf-8' } });
 }
 
 const PAGE = `<!DOCTYPE html>
@@ -95,7 +107,7 @@ code{display:block;word-break:break-all;background:#1a1918;padding:.7rem .8rem;b
 </ol>
 <script>
 const $=s=>document.querySelector(s);
-$('#get').onclick=async()=>{$('#get').disabled=true;try{const r=await fetch('/mcpsandbox/address',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const d=await r.json();if(!d.ok)throw 0;$('#addr').textContent=d.address;$('#out').hidden=false;$('#get').hidden=true}catch(e){$('#note').textContent='The door did not answer. Reload the page and try again.';$('#get').disabled=false}};
+$('#get').onclick=async()=>{$('#get').disabled=true;try{const r=await fetch('{{base}}/address',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const d=await r.json();if(!d.ok)throw 0;$('#addr').textContent=d.address;$('#out').hidden=false;$('#get').hidden=true}catch(e){$('#note').textContent='The door did not answer. Reload the page and try again.';$('#get').disabled=false}};
 $('#copy').onclick=()=>{navigator.clipboard.writeText($('#addr').textContent).then(()=>{$('#copy').textContent='Copied'})};
 document.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==b.dataset.t)});
 </script>
