@@ -94,6 +94,8 @@
      largest in the corners. Decoration only (aria-hidden); the stills behind it were generated with Grok Imagine by Dennis Jansen */
   canvas.lens-field { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; display: block; }
   #lf-bg { z-index: 0; filter: grayscale(1); } #lf-cv { z-index: 1; }
+  /* off on mobile (his 2026-12-04 16:05: "The mobile version doesn't function, turn off for mobile"): touch screens without hover, and narrow screens */
+  @media (hover: none), (pointer: coarse), (max-width: 760px) { canvas.lens-field { display: none; } }
   .wrap { position: relative; z-index: 2; }
   .hire-open { font: inherit; color: var(--ink, var(--fg)); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.15em; min-height: 44px; }
   dialog#hire { width: min(34rem, calc(100vw - 2rem)); margin: auto; padding: 1.618rem; background: var(--paper, var(--bg)); color: var(--ink, var(--fg)); border: 1px solid var(--line); border-radius: 0.6rem; }
@@ -190,6 +192,8 @@ const PAGE = '#111014', INK = '#ECECEC', TURN = '#FF6A00', PHI = (1 + Math.sqrt(
 /* the settings tried in the lens lab (proofbridge sandbox, v6 of 2026-12-04) */
 const S = { size: 100, rings: 10, edges: .7, fall: .5, bg: .4 };
 
+const OFF = matchMedia('(hover: none), (pointer: coarse), (max-width: 760px)');   /* off on mobile, as in the CSS */
+if (OFF.matches) return;
 const bgc = document.getElementById('lf-bg'), cv = document.getElementById('lf-cv'); if (!bgc || !cv || !cv.getContext) return;
 const bx = bgc.getContext('2d'), ctx = cv.getContext('2d');
 const L = [{ src: '/assets/lens/grid.webp', op: .5, period: 0 }, { src: '/assets/lens/hall.webp', op: 1, period: 7 }, { src: '/assets/lens/language.webp', op: .8, period: 9 }, { src: '/assets/lens/silhouettes.webp', op: .5, period: 11 }];
@@ -214,6 +218,7 @@ addEventListener('touchmove', e => { const t = e.touches[0]; if (t) aim(t.client
 function wrap(text, maxW) { const ws = text.split(' '), out = []; let cur = ''; for (const w of ws) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; } if (cur) out.push(cur); return out; }
 
 function frame(now) {
+  if (OFF.matches) { requestAnimationFrame(frame); return; }   /* a desktop window made narrow: nothing is drawn */
   const dt = Math.min(.05, (now - last) / 1000); last = now; const T = (now - t0) / 1000;
   if (!reduced && coarse && now - lastIn > 3000) { tx = W * (.55 + .3 * Math.sin(T * .17)); ty = H * (.5 + .3 * Math.sin(T * .23 + 1)); }
   const plx = lx, ply = ly, k = 1 - Math.pow(.82, dt * 60); lx += (tx - lx) * k; ly += (ty - ly) * k;
