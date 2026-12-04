@@ -2,3 +2,6 @@ node_modules/
 .wrangler/
 __pycache__/
 build/
+
+# local secrets (xAI key for tools/grok-beeld.py); never in git
+.env.local
