@@ -56,7 +56,13 @@
       "record_file": "https://proofbridge.nl/proof/record-ux-lens-v6.md",
       "record_file_sha256": "39f032fb7069d5a01d5992eb6e2c9e275a721f86c92e07098e92520dc8a1a189",
       "nostr_article": "pending: to be posted from the key above",
-      "bitcoin_timestamp": "pending: OpenTimestamps proof of the record file"
+      "bitcoin_timestamp": {
+        "ots": "https://proofbridge.nl/proof/record-ux-lens-v6.md.ots",
+        "stamped_sha256": "39f032fb7069d5a01d5992eb6e2c9e275a721f86c92e07098e92520dc8a1a189",
+        "made": "2026-12-05",
+        "state": "submitted to OpenTimestamps calendars; anchored in a Bitcoin block within hours; the .ots here is the first form and is upgraded once anchored",
+        "check": "opentimestamps.org: drop the record file and this .ots"
+      }
     }
   ],
   "design_assets": [
