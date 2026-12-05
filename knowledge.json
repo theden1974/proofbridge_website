@@ -55,7 +55,12 @@
       "proof_sha256": "18895b9ea3167a6a56d3aff45d5422dd03abb8beb3f3e9fb9810ed6249f223a3",
       "record_file": "https://proofbridge.nl/proof/record-ux-lens-v6.md",
       "record_file_sha256": "39f032fb7069d5a01d5992eb6e2c9e275a721f86c92e07098e92520dc8a1a189",
-      "nostr_article": "pending: to be posted from the key above",
+      "nostr_article": {
+        "naddr": "naddr1qqgxzves8qmryepkvgmnwdrpxuerwq3qlcr4p5a6e6x7x7h0p92rgr8h0qzmms7k939mhtt4gujwd3uy2juqxpqqqp65wh9vv9l",
+        "view": "https://njump.me/naddr1qqgxzves8qmryepkvgmnwdrpxuerwq3qlcr4p5a6e6x7x7h0p92rgr8h0qzmms7k939mhtt4gujwd3uy2juqxpqqqp65wh9vv9l",
+        "published": "2026-12-05T21:17:14Z",
+        "kind": 30023
+      },
       "bitcoin_timestamp": {
         "ots": "https://proofbridge.nl/proof/record-ux-lens-v6.md.ots",
         "stamped_sha256": "39f032fb7069d5a01d5992eb6e2c9e275a721f86c92e07098e92520dc8a1a189",
