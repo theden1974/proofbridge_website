@@ -26,10 +26,10 @@
       "payment": "Since door 0.8.0 (2026-11-29): the unit is a session, the first load on an address opens a 24-hour window and loads inside it are the same session. The first 5 sessions per address are free and get the same, newest version as paid sessions. One payment of EUR 3 opens 10 sessions with the newest version; it is invoiced in sats over Lightning at the day's rate, shown in the chat by the person's AI, and paid from any Lightning wallet. The door's status gives the numbers and the versions held.",
       "status": "https://proofbridge-send.dennis-f79.workers.dev/mcp/status",
       "served_now": {
-        "door": "0.8.1",
-        "package": "v5",
-        "sha256": "e6b9dc42dfb6657e8856f7ad7ca7d68ba5ef47b4e213bf0bf9723ee60b0ad394",
-        "read_on": "2026-12-03"
+        "door": "0.9.1",
+        "package": "v6",
+        "sha256": "42b4a0aa294aa592795e96b209b6a07eec3e53878618494b9759fba91fedde27",
+        "read_on": "2026-12-05"
       },
       "responsibility": "The door's own line: \"Interpret at your own risk: interpretation is the responsibility of the one creating the network or app.\"",
       "versions": "The lens is a dated version, renewed when material is added. The door's status names the version it serves and lists the fingerprint of every version it may serve. From v1 on the text is not in public source; only its fingerprint is.",

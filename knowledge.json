@@ -44,6 +44,19 @@
       "record_file_sha256": "302b3553ceabe5555f45817af879c19c1e4501373ea89183272b3cef460997b3",
       "nostr_article": "pending: to be posted from the key above",
       "bitcoin_timestamp": "pending: OpenTimestamps proof of the record file"
+    },
+    {
+      "id": "ux-lens-v6",
+      "title": "Knowledge record: UX lens v6",
+      "about_sha256": "42b4a0aa294aa592795e96b209b6a07eec3e53878618494b9759fba91fedde27",
+      "previous_sha256": "e6b9dc42dfb6657e8856f7ad7ca7d68ba5ef47b4e213bf0bf9723ee60b0ad394",
+      "committed": "2026-12-05",
+      "note": "Lens v6 puts a manual on how to look and reflect in place of v5's form and rule, and gives each of the 130 patterns, A to Z, its brief and at-play line as v5 has them, its angles newly written by a model from the pattern's own document and confirmed by an independent reader, v5's field items without codes, and, under eight patterns, the owner's own published observations from lens v0; the neighbour blocks, counts and pointers are not in it.",
+      "proof_sha256": "18895b9ea3167a6a56d3aff45d5422dd03abb8beb3f3e9fb9810ed6249f223a3",
+      "record_file": "https://proofbridge.nl/proof/record-ux-lens-v6.md",
+      "record_file_sha256": "39f032fb7069d5a01d5992eb6e2c9e275a721f86c92e07098e92520dc8a1a189",
+      "nostr_article": "pending: to be posted from the key above",
+      "bitcoin_timestamp": "pending: OpenTimestamps proof of the record file"
     }
   ],
   "design_assets": [
