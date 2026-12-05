@@ -1,0 +1,8 @@
+  /* the lens (his 2026-12-04; record: capture-inbox RECORD-lens-effect-2026-12-04.md): rings of his spoken lines turn around the pointer.
+     Moving completes them and one of his headers; standing still lets them fall apart. One scale, in golden steps: smallest at the button,
+     largest in the corners. Decoration only (aria-hidden); the stills behind it were generated with Grok Imagine by Dennis Jansen */
+  canvas.lens-field { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; display: block; }
+  #lf-bg { z-index: 0; filter: grayscale(1); } #lf-cv { z-index: 1; }
+  /* off on mobile (his 2026-12-04 16:05: "The mobile version doesn't function, turn off for mobile"): touch screens without hover, and narrow screens */
+  @media (hover: none), (pointer: coarse), (max-width: 760px) { canvas.lens-field { display: none; } }
+  .wrap { position: relative; z-index: 2; }
