@@ -25,7 +25,7 @@ LENS_FRAME_OPEN = "1"     # UX lens package v0 served: his word "release", 2026-
 # Lens door access (his lines 2026-11-08 03:11 and 03:25: access first, then payment; mechanical, no hand):
 FREE_READINGS = "1000000" # read as free SESSIONS since door 0.6.0 (FREE_SESSIONS wins if set). Liberal start, measured by use (his 2026-11-29 18:42) # counter off until the door is ready for production (his 2026-11-09 02:08); loads are still counted in the ledger. Production value: 3
 FREE_SESSIONS = "5"       # free sessions per address (his 2026-11-29 20:30: 5)
-FREE_LAG = "1"            # free sessions get the version this many behind the newest, while one is held (his 20:30)
+FREE_LAG = "0"            # free sessions get the version this many behind the newest, while one is held (his 20:30); 0 since door 0.9.1: free and paid get the newest (his 2026-12-05 19:59). Keep it a quoted string: the door reads env.FREE_LAG || 1
 LENS_PRICE_EUR = "3"      # one payment: EUR 3, invoiced in sats at the day's rate; 0 closes payment (quota only)
 AGENT_PRICE_EUR = "0.30"  # the agent door /lens: per load, pay first (L402); 0 closes that door
 CREDITS_PER_PAYMENT = "10" # sessions per payment (the bundle): EUR 3 for 10 more

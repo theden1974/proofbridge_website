@@ -27,7 +27,7 @@ import { satsFor } from './rate.js';
 import { LANES, laneHeld, laneView, laneSourceLine } from './lanes.js';
 
 const PROTO = '2025-06-18';
-const DOOR_VERSION = '0.9.0'; // 0.9.0: the DTAP lanes T and A beside production (lanes.js), his 2026-12-03
+const DOOR_VERSION = '0.9.1'; // 0.9.1: what comes back made true for lens v6; free sessions get the newest (FREE_LAG 0), his 2026-12-05. 0.9.0: the DTAP lanes T and A beside production (lanes.js), his 2026-12-03
 // What this door may serve: the fingerprint of every version, public, so the history of this file shows what was committed to and when.
 // Each version carries its change note and, where given, the SHA-256 of its back-end proof of fact (his 2026-11-29 20:30:
 // "a change note in every version. Due diligence and proof of fact"). The proof stays in the back end; its hash is public here, before serving.
@@ -44,7 +44,7 @@ const ABOUT = {
   what_it_is: 'A text: the UX lens of Dennis Jansen (proofbridge.nl), his patterns with their tests, the field text that belongs to them, and the form of a reading. Your AI loads it and reads your material with it, in your own chat.',
   what_leaves_your_chat: 'Nothing. This door has no tool that receives material, quotes or readings. It records that an address was made and when the lens was loaded.',
   bring: 'What is being built and for whom (screens, flow or description, as text). What has been checked with the people it is for. The decision at stake.',
-  what_comes_back: 'A reading in your chat: cards first (an image from the field, the exact line from your material, the pattern in one sentence), then the full reading, ending with what it used and what it did not know. Where the lens does not know, it asks; it does not fill.',
+  what_comes_back: 'A reflection in your chat: it opens with what is most off in your material and tells it through the patterns, in your material\'s own words beside what this looks like from experience. Where it concludes, it says it is the AI\'s reading. Where it does not know, it says so or asks.',
   what_not: 'No answer is made on this side. No material is read on this side. No design, no code, no rating, no advice.',
   access: 'Each user makes their own address at ' + PAGE + ' (one click, no sign-in).',
   verify: 'The fingerprint is the sha256 of the text served. The fingerprint of every version is public in the door\'s source (' + SOURCE + '/mcp.js, COMMITMENTS), with the door\'s code.',
@@ -105,7 +105,7 @@ export async function served(env, which = 'newest') {
 const pub = (c) => ({ version: c.version, fingerprint: c.fingerprint, committed: c.committed, note: c.note, proof_sha256: c.proof_sha256 });
 export async function versionView(env) {
   const n = await served(env, 'newest'), f = await served(env, 'free');
-  return { newest: pub(n), free_sessions_get: pub(f), held: (await versions(env)).map(pub), rule: 'Paid sessions, agents and the sandbox get the newest version; free sessions get the version ' + Math.max(0, Number(env.FREE_LAG || 1)) + ' behind it while an older one is held.' };
+  return { newest: pub(n), free_sessions_get: pub(f), held: (await versions(env)).map(pub), rule: Math.max(0, Number(env.FREE_LAG || 1)) === 0 ? 'Free and paid sessions, agents and the sandbox get the same, newest version.' : 'Paid sessions, agents and the sandbox get the newest version; free sessions get the version ' + Math.max(0, Number(env.FREE_LAG || 1)) + ' behind it while an older one is held.' };
 }
 
 // the text lens_frame returns: one shape for production and for a lane (DTAP point d); only the version field, the note and
