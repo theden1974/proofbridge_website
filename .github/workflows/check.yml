@@ -1,0 +1,28 @@
+# Don't trust, verify: check.py on every push, once a day, and by hand. Reads only; never deploys (deploying stays his,
+# with his key, on his Mac). Uses only GitHub's own actions. Setup and reasoning: capture-inbox
+# 2026-10-20-REFLECT-build-sites/research/check/SETUP-check-multi-chair.md
+name: check
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * *'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: the checks catch purpose-made drift
+        run: python3 check.py --selftest
+      - name: the whole process, read live
+        run: python3 check.py --ci --out check-report
+      - name: keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-report
+          path: check-report/
