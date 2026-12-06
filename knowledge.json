@@ -42,8 +42,19 @@
       "proof_sha256": "ff97bb55b7a9727181ccb8e6a46d6cc36da4419a2cd6dad13a7b3b9aa81432a5",
       "record_file": "https://proofbridge.nl/proof/record-ux-lens-v5.md",
       "record_file_sha256": "302b3553ceabe5555f45817af879c19c1e4501373ea89183272b3cef460997b3",
-      "nostr_article": "pending: to be posted from the key above",
-      "bitcoin_timestamp": "pending: OpenTimestamps proof of the record file"
+      "nostr_article": {
+        "naddr": "naddr1qqgxgc35xyenjdmpxsenyenzvs6nvq3qlcr4p5a6e6x7x7h0p92rgr8h0qzmms7k939mhtt4gujwd3uy2juqxpqqqp65wjwflps",
+        "view": "https://njump.me/naddr1qqgxgc35xyenjdmpxsenyenzvs6nvq3qlcr4p5a6e6x7x7h0p92rgr8h0qzmms7k939mhtt4gujwd3uy2juqxpqqqp65wjwflps",
+        "published": "2026-12-06T12:24:53Z",
+        "kind": 30023
+      },
+      "bitcoin_timestamp": {
+        "ots": "https://proofbridge.nl/proof/record-ux-lens-v5.md.ots",
+        "stamped_sha256": "302b3553ceabe5555f45817af879c19c1e4501373ea89183272b3cef460997b3",
+        "made": "2026-12-06",
+        "state": "submitted to OpenTimestamps calendars; anchored in a Bitcoin block within hours; the .ots here is the first form and is upgraded once anchored",
+        "check": "opentimestamps.org: drop the record file and this .ots"
+      }
     },
     {
       "id": "ux-lens-v6",
