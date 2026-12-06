@@ -388,6 +388,14 @@ def write(rep, out, R, args):
          '| | Check | Owner | Result | Evidence |', '|---|---|---|---|---|']
     L += [f"| {r['id']} | {r['what']} | {r['owner']} | {r['result']} | {r['evidence']} |" for r in rep.rows]
     open(stem + '.md', 'w').write('\n'.join(L) + '\n')
+    if os.environ.get('GITHUB_ACTIONS'):   # the result readable in GitHub's own page and through its annotations, by any chair
+        for r in rep.rows:
+            if r['result'] in ('WARN', 'FAIL', 'SKIP'):
+                lvl = 'error' if r['result'] == 'FAIL' else 'warning' if r['result'] == 'WARN' else 'notice'
+                msg = (r['result'] + ' ' + r['what'] + ' :: ' + r['evidence']).replace('%', '%25').replace('\n', ' ')
+                print(f"::{lvl} title={r['id']}::{msg}")
+        print(f"::notice title=result::{meta['result']} on {head[:7]} ({len(rep.rows)} checks)")
+        if os.environ.get('GITHUB_STEP_SUMMARY'): open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write('\n'.join(L) + '\n')
     return stem + '.md', meta
 
 def main():
