@@ -308,6 +308,9 @@ json.dump(BL, open(f"{OUT}/backlog.json", "w", encoding="utf-8"), indent=2, ensu
 
 # ---------- sitemap ----------
 urls = ["https://proofbridge.nl/", "https://proofbridge.nl/agents/", "https://proofbridge.nl/agents/index.md", "https://proofbridge.nl/llms.txt", "https://proofbridge.nl/offer.json", "https://proofbridge.nl/index.md"]
+# ---------- the knowledge signature (/protocol/), from src/protocol.json and knowledge.json; indexed only when protocol.json says so ----------
+import build_protocol
+if build_protocol.build(OUT): urls += ["https://proofbridge.nl/protocol/", "https://proofbridge.nl/protocol/index.md"]
 open(f"{OUT}/sitemap.xml", "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc><lastmod>{C['updated']}</lastmod></url>\n" for u in urls) + "</urlset>\n")
 
 import re

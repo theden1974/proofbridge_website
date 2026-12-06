@@ -1,0 +1,63 @@
+{
+  "_note": "Source of the page /protocol/ (the knowledge signature). build_protocol.py turns this file and knowledge.json into protocol/index.html and protocol/index.md at every run of build.py, so the status table follows each release step by itself. To change the page: edit this file, add an entry to iterations, run build.py, commit. Record of the setup and the reasoning: capture-inbox/2026-10-20-REFLECT-build-sites/research/knowledge-signature/PAGE-protocol-RECORD.md.",
+  "page": {
+    "name": "Knowledge Signature",
+    "path": "/protocol/",
+    "indexed": false,
+    "description": "The knowledge signature: how every version of the UX lens is fixed, signed and anchored in Bitcoin, side by side with Bitcoin as a store of value, and where the comparison stops."
+  },
+  "title": ["The knowledge signature: ", "a store of knowledge, the way Bitcoin is a store of value."],
+  "lead": "Every version of the UX lens is fixed, public by its fingerprint, signed with my own key and anchored in Bitcoin. Anyone can check it. Nobody has to trust me.",
+  "why": [
+    "AI reads what was written down. What was written down gets copied, changed and corrected without a trace. When my knowledge goes into your AI, you should be able to see which version it was, who stands behind it, since when it exists, and that nobody changed it since.",
+    "Bitcoin solved that for money: a fixed record that anyone can check, secured by proof of work, owned by whoever holds the keys. The knowledge signature uses the same tools for knowledge: a fingerprint per version, a signature with my own key, a timestamp anchored in Bitcoin.",
+    "It does not prove that the knowledge is right. It proves what it is, who stands behind it and since when. Whether it is right, you find out by using it."
+  ],
+  "mapping": {
+    "columns": ["Bitcoin, a store of value", "The lens, a store of knowledge", "What the door does"],
+    "rows": [
+      ["A block: a fixed set of transactions with its hash", "A version: one fixed text with its fingerprint", "lens vN, the SHA-256 of the text"],
+      ["Each block names the block before it", "Each record names the fingerprint of the version before it", "the knowledge record: previous version"],
+      ["The mempool: sent, not confirmed yet", "A candidate: made, not released yet", "lane T (test) and lane A (acceptance), behind a login"],
+      ["Confirmation: in the chain", "Release: the fingerprint is public before the text is served", "commit, deploy the door, seal the text"],
+      ["Nodes check, nobody has to trust", "Anyone checks what is served against the fingerprint", "every load names its fingerprint; the door's status lists them all"],
+      ["Proof of work makes rewriting the past expensive", "A Bitcoin timestamp proves the record existed at that block", "OpenTimestamps, anchored in a Bitcoin block"],
+      ["Not your keys, not your coins", "Not your keys, not your knowledge", "each record signed with my Nostr key, kept in my own signer"],
+      ["A block explorer", "Open records", "knowledge.json, the record files, the Nostr articles, the public repository"],
+      ["Lightning: small payments, no account", "Pay per use, in sats", "L402 for agents; sessions for people, the first ones free"],
+      ["An address", "A connector address", "one click, no sign-in, added to your own AI"],
+      ["A store of value: not inflated by issuing more", "A store of knowledge: not changed in silence, every version kept", "versions held side by side, the history public"]
+    ]
+  },
+  "steps": [
+    {"name": "The candidate", "what": "A new text gets its fingerprint, the SHA-256 of every byte.", "why": "One byte different is a different text. Without a fingerprint you cannot point at what you tested.", "stands_for": "Knowledge as a fixed object"},
+    {"name": "Test, lane T", "what": "I load the candidate the way any user loads the lens, and read my own material with it.", "why": "What counts is what a user gets, not what I hope they get.", "stands_for": "Audit through use"},
+    {"name": "Accept, lane A", "what": "The exact text that passed the test is placed for acceptance. Nothing else can be released.", "why": "What I accept is what goes out, byte for byte.", "stands_for": "One text through the whole street"},
+    {"name": "Commit", "what": "The fingerprint, the change note and the fingerprint of the proof of fact go into the door's public code.", "why": "Once the fingerprint is public, nobody can swap the text afterwards, me included.", "stands_for": "Promise before reveal"},
+    {"name": "The public record", "what": "The change lands in the public repository.", "why": "A history that cannot be rewritten in silence.", "stands_for": "The ledger"},
+    {"name": "Deploy the door", "what": "The door with the new commitment goes live. It keeps serving the previous version.", "why": "The promise is in production before the text is.", "stands_for": "Commitment first"},
+    {"name": "Seal", "what": "The text is placed where the door serves it from. The door serves it only when its SHA-256 matches the public fingerprint.", "why": "The text stays private; the proof stays public.", "stands_for": "Private text, public proof"},
+    {"name": "Read back", "what": "The door's status is read: the new version, its fingerprint, who gets it.", "why": "Don't trust a script that says OK. Look.", "stands_for": "Don't trust, verify"},
+    {"name": "Timestamp", "what": "The record of the version is stamped with OpenTimestamps.", "why": "It proves the record existed at that moment and cannot be dated back.", "stands_for": "Bitcoin's proof of work as a clock"},
+    {"name": "Sign", "what": "The record is published as a Nostr article from my own key.", "why": "It proves it is me, without a platform in between that can lose or change it.", "stands_for": "Not your keys, not your knowledge"},
+    {"name": "Anchor", "what": "Hours later the timestamp is upgraded: from sent to the calendars, to inside a Bitcoin block.", "why": "From a promise to a proof anyone can check against Bitcoin.", "stands_for": "Confirmation"},
+    {"name": "Be found", "what": "The listings for AIs and agents carry the current version.", "why": "A store of knowledge nobody can find is a drawer.", "stands_for": "Open access"}
+  ],
+  "limits": [
+    "One door, one owner. Bitcoin has thousands of nodes and no owner. Here the checking is open to everyone; the serving goes through one door that I run.",
+    "The text is private. Anyone can check that what the door serves matches the public fingerprint. Reading the text itself takes a load.",
+    "The timestamp proves time, not truth. It shows the record existed at that block, not that the patterns are right.",
+    "The proof of fact stays in the back end. Its fingerprint is public, so the claim is pinned down, but not open to everyone to inspect.",
+    "Field work is not proof of work in the cryptographic sense. What the two share is effort that makes the result hard to fake, not a computation."
+  ],
+  "check": [
+    "Ask your AI to load the lens. The load names the version and its fingerprint. Compare it with the table on this page and with /knowledge.json.",
+    "Open the record of that version under /proof/ and compute its SHA-256. It equals record_file_sha256 in /knowledge.json.",
+    "Open the Nostr article of the record. It is signed by the key that /.well-known/nostr.json names for dennis@proofbridge.nl.",
+    "Drop the record file and its .ots on opentimestamps.org. It names the Bitcoin block that attests it.",
+    "Every change to the door and to the records is in the public repository: https://github.com/theden1974/proofbridge_website"
+  ],
+  "iterations": [
+    {"n": 1, "date": "2026-12-06", "what": "First version: the process named, Bitcoin side by side, the twelve steps of a release with their reason, the status per version read from knowledge.json at every build, where the comparison stops, how to check it yourself."}
+  ]
+}
