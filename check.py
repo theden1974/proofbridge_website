@@ -317,7 +317,13 @@ def check_live(R, rep, ci=False, address=None):
     for f in LIVE_FILES:
         try:
             a = R['rd'](f, True); b = fetch(f'{SITE}/{f}'.replace('/index.html', '/'), binary=True)
-            if sha(a) != sha(b): diff.append(f)
+            if sha(a) != sha(b):
+                why = ' (Cloudflare email obfuscation rewrites it)' if b'/cdn-cgi/l/email-protection' in b and b'/cdn-cgi/l/email-protection' not in a else ''
+                if not why:
+                    al, bl = a.decode(errors='replace').splitlines(), b.decode(errors='replace').splitlines()
+                    n = next((i for i, (x, y) in enumerate(zip(al, bl)) if x != y), min(len(al), len(bl)))
+                    why = f' (first difference at line {n + 1})'
+                diff.append(f + why)
         except FileNotFoundError: pass
         except Exception as x: miss.append(f)
     res = 'PASS' if not diff and not miss else ('WARN' if ci or not diff else 'FAIL') if not miss or diff else 'SKIP'
@@ -394,6 +400,7 @@ def write(rep, out, R, args):
                 lvl = 'error' if r['result'] == 'FAIL' else 'warning' if r['result'] == 'WARN' else 'notice'
                 msg = (r['result'] + ' ' + r['what'] + ' :: ' + r['evidence']).replace('%', '%25').replace('\n', ' ')
                 print(f"::{lvl} title={r['id']}::{msg}")
+        print(f"::notice title=passed::" + ', '.join(sorted({r['id'] for r in rep.rows if r['result'] == 'PASS'})))
         print(f"::notice title=result::{meta['result']} on {head[:7]} ({len(rep.rows)} checks)")
         if os.environ.get('GITHUB_STEP_SUMMARY'): open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write('\n'.join(L) + '\n')
     return stem + '.md', meta
