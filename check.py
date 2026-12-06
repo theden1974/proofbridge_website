@@ -318,11 +318,13 @@ def check_live(R, rep, ci=False, address=None):
         try:
             a = R['rd'](f, True); b = fetch(f'{SITE}/{f}'.replace('/index.html', '/'), binary=True)
             if sha(a) != sha(b):
-                why = ' (Cloudflare email obfuscation rewrites it)' if b'/cdn-cgi/l/email-protection' in b and b'/cdn-cgi/l/email-protection' not in a else ''
-                if not why:
-                    al, bl = a.decode(errors='replace').splitlines(), b.decode(errors='replace').splitlines()
-                    n = next((i for i, (x, y) in enumerate(zip(al, bl)) if x != y), min(len(al), len(bl)))
-                    why = f' (first difference at line {n + 1})'
+                inj = [name for mark, name in [(b'/cdn-cgi/l/email-protection', 'Cloudflare email obfuscation'),
+                                               (b'cloudflareinsights.com/beacon', 'Cloudflare Web Analytics beacon'),
+                                               (b'/cdn-cgi/challenge-platform', 'Cloudflare bot script')] if mark in b and mark not in a]
+                al, bl = a.decode(errors='replace').splitlines(), b.decode(errors='replace').splitlines()
+                n = next((i for i, (x, y) in enumerate(zip(al, bl)) if x != y), min(len(al), len(bl)))
+                live_line = re.sub(r'\s+', ' ', bl[n] if n < len(bl) else '(end)')[:90]
+                why = f' (injected by {" and ".join(inj)})' if inj else f' (first difference at line {n + 1}, live: "{live_line}")'
                 diff.append(f + why)
         except FileNotFoundError: pass
         except Exception as x: miss.append(f)
