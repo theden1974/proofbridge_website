@@ -240,8 +240,8 @@ function frame(now) {
   const z = b * 10 + Math.min(2, Math.floor(lx / W * 3)) + 3 * Math.min(2, Math.floor(ly / H * 3));
   if (z !== zone) { zone = z; visit++; band = b; head = orders[b][visit % orders[b].length]; swap = 0; }
   swap = Math.min(1, swap + dt * 1.6);
-  /* once the header is complete it stays for 2 seconds, then falls apart at the same pace as the rings */
-  if (built >= .98 && swap >= 1) holdUntil = now + 2000;
+  /* once the header is complete it stays for 3 seconds (his 2026-12-06 15:15), then falls apart at the same pace as the rings */
+  if (built >= .98 && swap >= 1) holdUntil = now + 3000;
   hb = now < holdUntil ? 1 : Math.max(built, hb - dt * (.15 + 1.2 * S.fall));
 
   const U = S.size / 100 * D * Math.max(.75, Math.min(1, innerWidth / 1100)) * sc;   /* the unit of the whole lens at this scale */
