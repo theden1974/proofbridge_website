@@ -19,7 +19,7 @@ Result per check: PASS, WARN (process debt, nothing untrue in public), FAIL (som
 reachable or not given). Exit code 1 when any FAIL. The setup and the reasoning: capture-inbox
 2026-10-20-REFLECT-build-sites/research/check/SETUP-check-multi-chair.md.
 """
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urllib.request
+import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
 
 SITE = 'https://proofbridge.nl'
 DOOR = 'https://proofbridge-send.dennis-f79.workers.dev'
@@ -45,6 +45,21 @@ def fetch(url, binary=False, data=None, headers=None):
         if r.returncode != 0: raise RuntimeError(f'{url}: {first}; curl: {r.stderr.decode(errors="replace").strip()[:200]}')
         b = r.stdout
     return b if binary else b.decode('utf-8', errors='replace')
+
+def head_no_follow(url):
+    """Status and Location of a URL without following a redirect (urllib, then curl)."""
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k): return None
+    try:
+        op = urllib.request.build_opener(NoRedirect)
+        r = op.open(urllib.request.Request(url, headers={'User-Agent': 'proofbridge-check/1 (+https://proofbridge.nl/protocol/)'}), timeout=25)
+        return r.status, r.headers.get('Location')
+    except urllib.error.HTTPError as e:
+        if e.code in (301, 302, 307, 308): return e.code, e.headers.get('Location')
+        if e.code != 403: return e.code, None
+    r = subprocess.run(['curl', '-sS', '-o', '/dev/null', '-m', '25', '-A', 'proofbridge-check/1', '-w', '%{http_code} %{redirect_url}', url], capture_output=True, text=True)
+    code, _, loc = r.stdout.partition(' ')
+    return int(code or 0), loc or None
 
 # ---------------------------------------------------------------- repository readers
 def read_repo(repo):
@@ -330,6 +345,13 @@ def check_live(R, rep, ci=False, address=None):
         except Exception as x: miss.append(f)
     res = 'PASS' if not diff and not miss else ('WARN' if ci or not diff else 'FAIL') if not miss or diff else 'SKIP'
     rep.add('C12', 'Dennis', 'the live site equals GitHub main (deployed)', res, ('differs: ' + ', '.join(diff) if diff else f'{len(LIVE_FILES) - len(miss)} files equal') + (f'; not readable: {", ".join(miss)}' if miss else ''))
+    # C18 production has one page: interactiondesign.nl/mcp sends to proofbridge.nl/mcp/ (his 2026-12-07 12:11)
+    try:
+        code, loc = head_no_follow('https://interactiondesign.nl/mcp')
+        ok = code in (301, 308) and (loc or '').startswith('https://proofbridge.nl/mcp/')
+        rep.add('C18', 'Dennis', 'interactiondesign.nl/mcp is the same production page as proofbridge.nl/mcp (permanent redirect)',
+                'PASS' if ok else ('WARN' if ci else 'FAIL'), f'{code} {loc or ""}'.strip() + ('' if ok else ' (interactiondesign not deployed yet?)'))
+    except Exception as x: rep.add('C18', 'Dennis', 'interactiondesign.nl/mcp redirects to proofbridge.nl/mcp', 'SKIP', str(x)[:160])
     # C16 registry follows the door
     try:
         J = json.loads(fetch(REGISTRY)); latest = None
