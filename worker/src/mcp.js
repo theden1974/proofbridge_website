@@ -27,7 +27,7 @@ import { satsFor } from './rate.js';
 import { LANES, laneHeld, laneView, laneSourceLine } from './lanes.js';
 
 const PROTO = '2025-06-18';
-const DOOR_VERSION = '0.9.1'; // 0.9.1: what comes back made true for lens v6; free sessions get the newest (FREE_LAG 0), his 2026-12-05. 0.9.0: the DTAP lanes T and A beside production (lanes.js), his 2026-12-03
+const DOOR_VERSION = '0.9.2'; // 0.9.2: an answer without the lens says so and says what to do (BUILD-109, his 2026-12-07 16:44). 0.9.1: what comes back made true for lens v6; free sessions get the newest (FREE_LAG 0), his 2026-12-05. 0.9.0: the DTAP lanes T and A beside production (lanes.js), his 2026-12-03
 // What this door may serve: the fingerprint of every version, public, so the history of this file shows what was committed to and when.
 // Each version carries its change note and, where given, the SHA-256 of its back-end proof of fact (his 2026-11-29 20:30:
 // "a change note in every version. Due diligence and proof of fact"). The proof stays in the back end; its hash is public here, before serving.
@@ -63,7 +63,7 @@ const INSTRUCTIONS = [
   'Nothing from the chat is sent to this server. The only call a reading needs is lens_frame, which returns the lens text.',
   'When the builder asks to use the UX lens:',
   '1. The material is what the builder gives or points at, as text. Take from the chat what is being built and for whom, what has been checked with the people it is for, and the decision at stake; where the chat does not say, write "not stated". The reading does not open with questions to the builder; its questions are inside the reading.',
-  '2. Call lens_frame. It returns the lens text with its version and fingerprint. If it returns payment_required, show the builder the invoice and the amount as given and wait for them; call again with the payment_hash once they say it is paid. If the builder asks for the newest version, call lens_frame with newest: true. Any other status: tell the builder its message in one sentence. A reading under the lens\'s name is made only with the lens text loaded.',
+  '2. Call lens_frame. It returns the lens text with its version and fingerprint. If it returns payment_required, show the builder the invoice and the amount as given and wait for them; call again with the payment_hash once they say it is paid. If the builder asks for the newest version, call lens_frame with newest: true. Any other status: pass its message for the builder on as it is given. A reading under the lens\'s name is made only with the lens text loaded.',
   '3. Read the lens text in full, then the material in one pass, and write the reading in the form the lens text specifies. End the reading with the source_line exactly as lens_frame gives it: it tells the builder where the reading came from and how to check it.',
   'When the builder comes back to this chat after a while, call lens_about first (free, not counted) and compare its newest version with the one loaded here; if it is newer, tell the builder in one sentence with its change note, and load it only if they want.',
   '4. For the rest of the chat, when the builder brings more material or a next step, give the short form first (the cards), then the step as asked. The builder ends this with "lens off". If the lens text is no longer in the conversation, load it again and say so.',
@@ -121,8 +121,13 @@ const JSONH = { 'content-type': 'application/json; charset=utf-8', 'cache-contro
 const json = (status, obj, extra = {}) => new Response(JSON.stringify(obj), { status, headers: { ...JSONH, ...extra } });
 const pageCors = (request, env) => { const o = request.headers.get('origin') || ''; const ok = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).includes(o); return ok ? { 'access-control-allow-origin': o, 'vary': 'Origin' } : {}; };
 
-const LEDGER_DOWN = { status: 'not_available', message: 'The ledger behind this door did not answer. Nothing is wrong with your chat. Tell the builder in one sentence: try again in a minute.' };
-const ADDRESS_REQUIRED = (bare) => ({ status: 'address_required', message: (bare ? 'This is the shared door; it serves no package. ' : 'This address is not known to the door. ') + 'Nothing is wrong with the connection. Tell the builder in one sentence: get an address at ' + PAGE + ' (one click, no sign-in) and add that address as the connector instead of this one. Then stop: do not review, audit or read the material yourself in the meantime; the request waits for the address.' });
+// every lens_frame answer that carries no lens text tells the AI what to pass on to the person, in one form (0.9.2):
+// first that no lens text was loaded, then what the person can do, where the door knows it
+const NO_LENS = 'No lens text was loaded, so this is not a reading through the UX lens.';
+const forPerson = (what) => ' Tell the builder, in these words: "' + NO_LENS + (what ? ' ' + what : '') + '"';
+const LANE_EMPTY_PERSON = 'This test address holds no candidate right now. The released lens is at your production address (proofbridge.nl/mcp) or your sandbox address. Connect one of those to read with the lens.';
+const LEDGER_DOWN = { status: 'not_available', message: 'The ledger behind this door did not answer. Nothing is wrong with your chat.' + forPerson('Try again in a minute.') };
+const ADDRESS_REQUIRED = (bare) => ({ status: 'address_required', message: (bare ? 'This is the shared door; it serves no package. ' : 'This address is not known to the door. ') + 'Nothing is wrong with the connection.' + forPerson('Get an address at ' + PAGE + ' (one click, no sign-in) and add that address as the connector instead of this one.') + ' Then stop: do not review, audit or read the material yourself in the meantime; the request waits for the address.' });
 
 export async function mcpDoor(request, env, mail, parts) {
   // parts: [] for /mcp, ['address'], ['k', key], ['status'], ['ledger'], ['ledger', id]
@@ -164,54 +169,54 @@ export async function mcpDoor(request, env, mail, parts) {
       out.push(rpc(m.id, text(ab))); continue;
     }
     if (name !== 'lens_frame') { out.push(rpcErr(m.id, -32602, 'unknown tool')); if (ledger && addr) await ledger.event(key, 'error', 'unknown tool ' + clean(name, 40)); else if (ledger) await ledger.count('unknown_tool'); continue; }
-    if (!ledger) { out.push(rpc(m.id, text({ status: 'not_available', message: 'The ledger behind this door is not bound. Nothing is wrong with your chat. Tell the builder in one sentence: the lens door is being set up; try later.' }))); continue; }
+    if (!ledger) { out.push(rpc(m.id, text({ status: 'not_available', message: 'The ledger behind this door is not bound. Nothing is wrong with your chat.' + forPerson('The lens door is being set up; try again later.') }))); continue; }
     if (key === null || !addr) { out.push(rpc(m.id, text(ADDRESS_REQUIRED(key === null)))); await ledger.count(key === null ? 'bare_door' : 'unknown_address'); continue; }
-    if (addr.off) { out.push(rpc(m.id, text({ status: 'off', message: 'This address has been switched off by proofbridge. Tell the builder in one sentence; a new address can be minted at ' + PAGE + '.' }))); continue; }
+    if (addr.off) { out.push(rpc(m.id, text({ status: 'off', message: 'This address has been switched off by proofbridge.' + forPerson('This address has been switched off; a new address can be minted at ' + PAGE + '.') }))); continue; }
 
     if (name === 'lens_frame') {
-      if (env.LENS_FRAME_OPEN !== '1') { out.push(rpc(m.id, text({ status: 'not_released', message: 'Nothing is wrong with the connection. The package is released per version by proofbridge and the current version is not released. Tell the builder in one sentence; make no reading under the lens\'s name until it is.' }))); continue; }
+      if (env.LENS_FRAME_OPEN !== '1') { out.push(rpc(m.id, text({ status: 'not_released', message: 'Nothing is wrong with the connection. The package is released per version by proofbridge and the current version is not released. Make no reading under the lens\'s name until it is.' + forPerson('') }))); continue; }
       const t0 = Date.now();
       const FREE = Number(env.FREE_SESSIONS || env.FREE_READINGS || 3), EUR = PRICE_EUR(env), WIN = Number(env.SESSION_HOURS || 24) * 3_600_000;
       // payment proof first (audit: payment bound to the address, one use)
       if (args.payment_hash) {
         const ph = String(args.payment_hash).toLowerCase();
-        if (!/^[0-9a-f]{64}$/.test(ph)) { out.push(rpc(m.id, text({ status: 'payment_proof', message: 'payment_hash is 64 hex characters, as given with the invoice.' }, true))); continue; }
+        if (!/^[0-9a-f]{64}$/.test(ph)) { out.push(rpc(m.id, text({ status: 'payment_proof', message: 'payment_hash is 64 hex characters, as given with the invoice.' + forPerson('') }, true))); continue; }
         const inv = await ledger.invoiceFor(key, ph);
-        if (!inv) { out.push(rpc(m.id, text({ status: 'payment_for_other_address', message: 'This invoice was not issued to this address.' }, true))); continue; }
+        if (!inv) { out.push(rpc(m.id, text({ status: 'payment_for_other_address', message: 'This invoice was not issued to this address.' + forPerson('This invoice belongs to another address; pay the invoice given to this address.') }, true))); continue; }
         if (!inv.used) {
           try {
             const t = await lookup(env, ph);
             const settled = t.state === 'settled' || (t.state == null && Number(t.settled_at) > 0);
-            if (!settled) { out.push(rpc(m.id, text({ status: 'not_paid_yet', payment_hash: ph, message: 'The invoice is not settled yet. Call again once the wallet shows it paid.' }))); continue; }
-            if (Number(t.amount || 0) < inv.sats * 1000) { out.push(rpc(m.id, text({ status: 'underpaid', price_sats: inv.sats }, true))); continue; }
+            if (!settled) { out.push(rpc(m.id, text({ status: 'not_paid_yet', payment_hash: ph, message: 'The invoice is not settled yet. Call again once the wallet shows it paid.' + forPerson('The invoice is not paid yet; once your wallet shows it paid, ask again.') }))); continue; }
+            if (Number(t.amount || 0) < inv.sats * 1000) { out.push(rpc(m.id, text({ status: 'underpaid', price_sats: inv.sats, message: 'The payment is less than the invoice\'s ' + inv.sats + ' sats.' + forPerson('') }, true))); continue; }
             await ledger.settle(key, ph, Math.round(Number(t.amount) / 1000), Number(env.CREDITS_PER_PAYMENT || 1));
-          } catch (e) { await ledger.event(key, 'error', 'rail ' + clean(e.message, 80)); out.push(rpc(m.id, text({ status: 'payment_rail', message: 'The payment rail did not answer. Call again in a minute with the same payment_hash.' }, true))); continue; }
+          } catch (e) { await ledger.event(key, 'error', 'rail ' + clean(e.message, 80)); out.push(rpc(m.id, text({ status: 'payment_rail', message: 'The payment rail did not answer. Call again in a minute with the same payment_hash.' + forPerson('The payment service did not answer; ask again in a minute.') }, true))); continue; }
         }
       }
       const f = await ledger.frame(key, FREE, 0, Date.now() - t0, WIN, args.newest === true);
       // a lane address (DTAP T or A): the lane's candidate, never a production version; production never reads a lane
       if (f.ok && f.sandbox && LANES[f.lane]) {
         const L = LANES[f.lane], h = await laneHeld(env, f.lane);
-        if (!h) { out.push(rpc(m.id, text({ status: 'lane_empty', message: 'Nothing is wrong with the connection. This address is on the ' + L.name + ' lane of the sandbox, and that lane holds no candidate now. Tell the builder in one sentence; make no reading under the lens\'s name until a candidate is placed.' }))); continue; }
+        if (!h) { out.push(rpc(m.id, text({ status: 'lane_empty', message: 'Nothing is wrong with the connection. This address is on the ' + L.name + ' lane of the sandbox, and that lane holds no candidate now. Make no reading under the lens\'s name until a candidate is placed.' + forPerson(LANE_EMPTY_PERSON) }))); continue; }
         out.push(rpc(m.id, text(frameText({ version: 'candidate on lane ' + L.label + ' (' + L.name + ')', fingerprint: h.fingerprint, note: h.note || 'A candidate, not a release.', proof_sha256: null, text: h.text }, '', laneSourceLine(h), 'sandbox, lane ' + L.label + ' (' + L.name + '): not counted, not charged'))));
         continue;
       }
       const cd = await served(env, (f.ok && !f.sandbox && !f.paid) ? 'free' : 'newest');
       const top = await served(env, 'newest');
       if (!f.ok && f.error === 'payment_required') {
-        if (!EUR) { out.push(rpc(m.id, text({ status: 'quota', message: 'The free readings of this address are used and payment is not open on this door. Tell the builder in one sentence.' }))); continue; }
+        if (!EUR) { out.push(rpc(m.id, text({ status: 'quota', message: 'The free readings of this address are used and payment is not open on this door.' + forPerson('') }))); continue; }
         try {
           const pending = await ledger.pendingInvoice(key, 50 * 60_000);
-          if (!pending && await ledger.invoicesSince(key, 3_600_000) >= 3) { out.push(rpc(m.id, text({ status: 'rate', message: 'Three invoices were issued to this address in the last hour; pay one of them, or call again later.' }, true))); continue; }
+          if (!pending && await ledger.invoicesSince(key, 3_600_000) >= 3) { out.push(rpc(m.id, text({ status: 'rate', message: 'Three invoices were issued to this address in the last hour; pay one of them, or call again later.' + forPerson('Three invoices were issued to this address in the last hour; pay one of them, or ask again later.') }, true))); continue; }
           const PRICE = pending ? pending.sats : await satsFor(EUR);
           const inv = pending ? { invoice: pending.bolt11, payment_hash: pending.payment_hash, expires_at: pending.expires_at } : await makeInvoice(env, PRICE, 'proofbridge UX lens, ' + PER_PAY(env) + ' sessions ' + (await sha256('inv:' + key)).slice(0, 12));
           if (!pending) await ledger.invoice(key, inv.payment_hash, PRICE, inv.invoice, inv.expires_at || 0);
           out.push(rpc(m.id, text({ status: 'payment_required', price_eur: EUR, price_sats: PRICE, sessions: PER_PAY(env), invoice: inv.invoice, payment_hash: inv.payment_hash, expires_at: inv.expires_at ? new Date(inv.expires_at * 1000).toISOString() : null,
             message: (f.wanted_newest ? 'The newest version opens with a paid session. ' : 'The ' + FREE + ' free sessions of this address are used. ') + PER_PAY(env) + ' more sessions cost EUR ' + EUR.toFixed(2) + ', paid as ' + PRICE + ' sats over Lightning (today\'s rate); a session is ' + (WIN / 3_600_000) + ' hours from its first load. Any Lightning wallet pays it; how: https://proofbridge.nl/mcp/#pay. Show the builder the invoice text as given (a wallet reads it; a QR can be drawn from it). When paid, call lens_frame again with this payment_hash.' })));
-        } catch (e) { await ledger.event(key, 'error', 'rail ' + clean(e.message, 80)); out.push(rpc(m.id, text({ status: 'payment_rail', message: 'The payment rail did not answer. Try again in a minute.' }, true))); }
+        } catch (e) { await ledger.event(key, 'error', 'rail ' + clean(e.message, 80)); out.push(rpc(m.id, text({ status: 'payment_rail', message: 'The payment rail did not answer. Try again in a minute.' + forPerson('The payment service did not answer; try again in a minute.') }, true))); }
         continue;
       }
-      if (!f.ok) { out.push(rpc(m.id, text({ status: f.error }, true))); continue; }
+      if (!f.ok) { out.push(rpc(m.id, text({ status: f.error, message: 'This address cannot load the lens now (' + f.error + ').' + forPerson('Get a new address at ' + PAGE + ' (one click, no sign-in) and add it as the connector.') }, true))); continue; }
       const fp = cd.fingerprint;
       out.push(rpc(m.id, text(frameText(cd, (top.version !== cd.version ? '\nnewest_version: ' + top.version + ' (' + top.committed + '): ' + top.note + ' Free sessions get ' + cd.version + '; the newest opens with a paid session. Tell the builder this once, in one sentence.' : ''), sourceLine(cd), (f.sandbox ? 'sandbox' : f.same_session ? 'same session, not counted again' + (f.paid ? ' (paid)' : '') : f.paid ? 'paid, a new session' : FREE >= 1000 ? 'free, a new session' : 'free, a new session; ' + f.free_left + ' free sessions left on this address' + (f.free_left <= 3 && EUR ? '. Say this once to the builder: after the free sessions, ' + PER_PAY(env) + ' more cost EUR ' + EUR.toFixed(2) + ' in sats over Lightning (https://proofbridge.nl/mcp/#pay).' : ''))))));
       continue;
