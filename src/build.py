@@ -86,19 +86,25 @@ page = f'''<!DOCTYPE html>
   .label {{ font-family: var(--mono); font-size: var(--s-1); letter-spacing: 0.06em; text-transform: uppercase; color: var(--grey); display: block; margin-bottom: 0.9rem; }}
   .bar .label {{ margin: 0; }}
   .bar a {{ color: var(--ink); text-decoration: none; }}
-  .intro {{ padding: clamp(3rem, 10vh, 7rem) 0 clamp(2.5rem, 7vh, 5rem); border-bottom: 1px solid var(--line); }}
+  /* headline, claim, action (his 2026-12-14): one hierarchy. The claim is set as the subtext on interactiondesign.nl (body size,
+     grey, 61.8ch); spaces follow phi (1, 1.618, 2.618 rem). Claim and action belong together
+     (proximity: the claim ends on "your AI", the action starts with it), so no line between them; lines are balanced, no widows */
+  .intro {{ padding: clamp(3rem, 10vh, 7rem) 0 0; }}
   .intro h1 {{ font-weight: 900; font-size: var(--s5); line-height: 1.08; letter-spacing: -0.02em; max-width: 22ch; }}
   .intro p {{ font-size: var(--s1); color: var(--grey); max-width: 38ch; margin-top: 1.4rem; }}
+  .intro .claim {{ font-size: clamp(1rem, 0.95rem + 0.3vw, 1.15rem); max-width: 61.8ch; margin-top: 1.618rem; line-height: 1.5; text-wrap: balance; }}   /* the same as the subtext on interactiondesign.nl (his 2026-12-14 22:03) */
   .vp .proof {{ margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--grey); font-size: var(--s-1); line-height: 1.5; }}
   .vp .proof .label {{ margin-bottom: 0.4rem; }}
   .note {{ font-family: var(--mono); font-size: var(--s-1); color: var(--grey); letter-spacing: 0; text-transform: none; font-weight: 300; }}
   .att h2 {{ font-weight: 500; font-size: var(--s3); line-height: 1.1; }}
   .story {{ padding: clamp(2.5rem, 7vh, 5rem) 0; border-bottom: 1px solid var(--line); display: grid; gap: 1.6rem; max-width: 42ch; }}
   .story p {{ font-size: var(--s1); line-height: 1.45; }} .story p::first-line {{ font-weight: 500; }} .story .who {{ color: var(--grey); }}
-  .ways {{ padding: clamp(2.5rem, 7vh, 5rem) 0; border-bottom: 1px solid var(--line); display: block; }}
+  .ways {{ padding: 2.618rem 0 clamp(2.5rem, 7vh, 5rem); border-bottom: 1px solid var(--line); display: block; }}
+  .ways .way p:first-child {{ max-width: 40em; text-wrap: balance; }}
   .way h2 {{ font-weight: 500; font-size: var(--s2); line-height: 1.15; margin-bottom: .8rem; }} .way p {{ max-width: 34ch; margin-bottom: 1rem; }}
   @media (max-width: 860px) {{ .ways {{ grid-template-columns: 1fr; }} }}
   .att .door {{ font-size: var(--s1); line-height: 1.45; max-width: 42ch; margin-bottom: 1.2rem; }} .att .door::first-line {{ font-weight: 500; }}
+  .credit {{ padding-top: 2.618rem; text-wrap: balance; }}   /* the credit line (his 2026-12-14 20:39): at the bottom, smaller and grey, the site's own .note */
   .btn {{ display: inline-block; font-family: var(--mono); font-size: var(--s-1); text-transform: uppercase; letter-spacing: 0.08em; background: var(--ink); color: var(--paper); border-radius: 2rem; padding: 0.7rem 1.3rem; text-decoration: none; }}
   .how {{ margin-top: 1rem; color: var(--grey); font-size: var(--s-1); }}
   footer {{ padding: 2.5rem 0 3.5rem; display: flex; flex-wrap: wrap; gap: 1.6rem; align-items: baseline; }}
@@ -129,11 +135,14 @@ page = f'''<!DOCTYPE html>
 
 <section class="intro" aria-labelledby="h1">
   <h1 id="h1">{h1_html}</h1>
+  <p class="claim">{E(C['claim'])}</p>
 </section>
 
 <section class="ways" aria-label="The lens">
   <div class="way"><p>{E(C['ways'][0]['text'])}</p><p><a class="btn" href="{C['ways'][0]['href']}">{E(C['ways'][0]['btn'])}</a></p></div>
 </section>
+
+<p class="note credit">{E(C['credit'])}</p>
 
 <footer>
   <span class="label">↳ connect</span>
