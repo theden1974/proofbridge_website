@@ -45,6 +45,7 @@ def build(OUT):
     C = json.load(open(os.path.join(SRC, 'contract.json'), encoding='utf-8'))
     rows, served = _status(K, C)
     it = P['iterations'][-1]
+    LOGO = open(os.path.join(SRC, 'logo.svg'), encoding='utf-8').read().strip()
     pg = P['page']
     link = lambda s: re.sub(r'(https?://[^\s<]+[^\s<.,;:])', r'<a href="\1">\1</a>', E(s))
     paths = lambda s: re.sub(r'(?<![\w/])(/(?:knowledge\.json|proof/|\.well-known/nostr\.json))', r'<a href="\1">\1</a>', s)
@@ -104,7 +105,7 @@ def build(OUT):
   body {{ font-family: "Libre Franklin", system-ui, sans-serif; font-weight: 300; font-size: var(--s0); line-height: 1.55; overflow-wrap: anywhere; }}
   .wrap {{ max-width: 62rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem) 6rem; }}
   a {{ color: var(--ink); }}
-  a.logo {{ display: inline-block; background: var(--turn); color: #fff; font: italic 900 1.3rem/1 "Libre Franklin", system-ui, sans-serif; letter-spacing: -0.02em; padding: .28em .55em .38em; text-decoration: none; }}
+  .bar a.logo, a.logo {{ display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }} a.logo svg {{ display: block; height: 2rem; width: auto; max-width: 100%; }}
   .label {{ font-size: var(--s-1); letter-spacing: .06em; text-transform: uppercase; color: var(--kicker); margin-top: clamp(2.5rem, 8vh, 5rem); }}
   h1 {{ font-weight: 900; font-size: var(--s3); line-height: 1.1; letter-spacing: -.02em; margin: .6rem 0 1.2rem; max-width: 24ch; }}
   h1 .turn {{ color: var(--turn); }}
@@ -138,7 +139,7 @@ def build(OUT):
 </head>
 <body>
 <div class="wrap">
-<a class="logo" href="/">proofbridge</a>
+<a class="logo" href="/">{LOGO}</a>
 <p class="label">{E(pg['name'])} · iteration {it['n']} · {E(it['date'])}</p>
 <h1>{E(P['title'][0])}<span class="turn">{E(P['title'][1])}</span></h1>
 <p class="lead">{E(P['lead'])}</p>

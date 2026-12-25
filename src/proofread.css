@@ -1,0 +1,8 @@
+  /* proofread on the block with the oneliner (his 2026-12-25 12:11, as on interactiondesign.nl): the lines are typed fast with a typist's slips, then one caret goes back and mends each. Own code, after the idea of Codrops' "Proofread" (MIT). No library. Off when motion is reduced. */
+  .pr { position: relative; }
+  .pr .ln { display: block; white-space: nowrap; position: relative; }
+  .pr .w { display: inline-block; }
+  .pr .c, .pr .slip { display: inline-block; white-space: pre; opacity: 0; } .pr .c.on, .pr .slip.on { opacity: 1; }
+  .pr .t { color: var(--turn); } .pr .out { display: none; }
+  .pr .caret { position: absolute; left: 0; top: 0; width: max(2.5px, 0.06em); margin-left: calc(max(2.5px, 0.06em) / -2); height: 0.8em; background: #ECECEC; pointer-events: none; opacity: 0; will-change: transform; }
+  .sr-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

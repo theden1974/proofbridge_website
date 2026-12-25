@@ -9,9 +9,10 @@ C = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 K = json.load(open(os.path.join(SRC, 'contract.json'), encoding='utf-8'))
 _h = open(os.path.join(SRC, 'hire.html'), encoding='utf-8').read()
 HIRE_CSS = _h.split('<!--css-->')[1].split('<!--button-->')[0].strip('\n'); HIRE_BTN = _h.split('<!--button-->')[1].split('<!--dialog-->')[0].strip('\n'); HIRE_DIALOG = _h.split('<!--dialog-->')[1].strip('\n')
-# the home page lens (his 2026-12-04): kept as source files and placed unchanged, so a build never takes it off again (fault of 2026-12-05)
-_lens = lambda f: open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lens', f), encoding='utf-8').read().rstrip('\n')
-LENS_CSS, LENS_BODY, LENS_JS = _lens('home.css'), _lens('home-body.html'), _lens('home.js')
+# the lens effect on the home page is gone (his 2026-12-25 12:11); in its place the proofread effect on the oneliner, and his own logo.
+# Kept as source files and placed unchanged, so a build never takes them off (the fault of 2026-12-05).
+_src = lambda f: open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f), encoding='utf-8').read().rstrip('\n')
+PROOFREAD_CSS, PROOFREAD_JS, LOGO_SVG = _src('proofread.css'), _src('proofread.js.html'), _src('logo.svg')
 BL = json.load(open(os.path.join(OUT, 'backlog.json'), encoding='utf-8'))
 import datetime as _dt
 C['updated'] = _dt.date.today().isoformat()  # dates generated at build time
@@ -118,18 +119,17 @@ page = f'''<!DOCTYPE html>
   }}
   /* dual-colour headers (his 2026-12-01): the turn in orange, split only at a grammatical seam, same size and weight */
   .turn {{ color: var(--turn); }}
-  /* one font family and the logo (his 2026-12-02): Libre Franklin throughout; the logo in Libre Franklin Black Italic, lowercase, white on the orange bar */
-  .bar a.logo, a.logo {{ display: inline-block; background: #FF6A00; color: #fff; font: italic 900 1.3rem/1 "Libre Franklin", system-ui, sans-serif; letter-spacing: -0.02em; padding: .28em .55em .38em; text-decoration: none; white-space: nowrap; text-transform: none; margin: 0; }}
-{LENS_CSS}
+  /* one font family (his 2026-12-02): Libre Franklin throughout. The logo (his 2026-12-25): his own wordmark, src/logo.svg, placed inline */
+  .bar a.logo, a.logo {{ display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }} a.logo svg {{ display: block; height: 2rem; width: auto; max-width: 100%; }}
+{PROOFREAD_CSS}
 {HIRE_CSS}
 </style>
 </head>
 <body>
-{LENS_BODY}
 <div class="wrap">
 
 <header class="bar">
-  <a class="logo" href="/">proofbridge</a>
+  <a class="logo" href="/">{LOGO_SVG}</a>
   <a class="label" href="https://interactiondesign.nl/">Dennis Jansen ↗</a>
 </header>
 
@@ -153,7 +153,7 @@ page = f'''<!DOCTYPE html>
 
 </div>
 {HIRE_DIALOG}
-{LENS_JS}
+{PROOFREAD_JS}
 </body>
 </html>
 '''

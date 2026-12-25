@@ -22,7 +22,7 @@
   "@type": "WebPage",
   "url": "https://proofbridge.nl/",
   "name": "proofbridge · Dennis Jansen",
-  "dateModified": "2026-12-14",
+  "dateModified": "2026-12-25",
   "description": "I find the real problem before you build the wrong solution.",
   "mainEntity": {
     "@type": "Person",
@@ -93,16 +93,16 @@
   }
   /* dual-colour headers (his 2026-12-01): the turn in orange, split only at a grammatical seam, same size and weight */
   .turn { color: var(--turn); }
-  /* one font family and the logo (his 2026-12-02): Libre Franklin throughout; the logo in Libre Franklin Black Italic, lowercase, white on the orange bar */
-  .bar a.logo, a.logo { display: inline-block; background: #FF6A00; color: #fff; font: italic 900 1.3rem/1 "Libre Franklin", system-ui, sans-serif; letter-spacing: -0.02em; padding: .28em .55em .38em; text-decoration: none; white-space: nowrap; text-transform: none; margin: 0; }
-  /* the lens (his 2026-12-04; record: capture-inbox RECORD-lens-effect-2026-12-04.md): rings of his spoken lines turn around the pointer.
-     Moving completes them and one of his headers; standing still lets them fall apart. One scale, in golden steps: smallest at the button,
-     largest in the corners. Decoration only (aria-hidden); the stills behind it were generated with Grok Imagine by Dennis Jansen */
-  canvas.lens-field { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; display: block; }
-  #lf-bg { z-index: 0; filter: grayscale(1); } #lf-cv { z-index: 1; }
-  /* off on mobile (his 2026-12-04 16:05: "The mobile version doesn't function, turn off for mobile"): touch screens without hover, and narrow screens */
-  @media (hover: none), (pointer: coarse), (max-width: 760px) { canvas.lens-field { display: none; } }
-  .wrap { position: relative; z-index: 2; }
+  /* one font family (his 2026-12-02): Libre Franklin throughout. The logo (his 2026-12-25): his own wordmark, src/logo.svg, placed inline */
+  .bar a.logo, a.logo { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; } a.logo svg { display: block; height: 2rem; width: auto; max-width: 100%; }
+  /* proofread on the block with the oneliner (his 2026-12-25 12:11, as on interactiondesign.nl): the lines are typed fast with a typist's slips, then one caret goes back and mends each. Own code, after the idea of Codrops' "Proofread" (MIT). No library. Off when motion is reduced. */
+  .pr { position: relative; }
+  .pr .ln { display: block; white-space: nowrap; position: relative; }
+  .pr .w { display: inline-block; }
+  .pr .c, .pr .slip { display: inline-block; white-space: pre; opacity: 0; } .pr .c.on, .pr .slip.on { opacity: 1; }
+  .pr .t { color: var(--turn); } .pr .out { display: none; }
+  .pr .caret { position: absolute; left: 0; top: 0; width: max(2.5px, 0.06em); margin-left: calc(max(2.5px, 0.06em) / -2); height: 0.8em; background: #ECECEC; pointer-events: none; opacity: 0; will-change: transform; }
+  .sr-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .hire-open { font: inherit; color: var(--ink, var(--fg)); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.15em; min-height: 44px; }
   dialog#hire { width: min(34rem, calc(100vw - 2rem)); margin: auto; padding: 1.618rem; background: var(--paper, var(--bg)); color: var(--ink, var(--fg)); border: 1px solid var(--line); border-radius: 0.6rem; }
   dialog#hire::backdrop { background: rgba(0, 0, 0, 0.6); }
@@ -123,12 +123,10 @@
 </style>
 </head>
 <body>
-<canvas id="lf-bg" class="lens-field" aria-hidden="true"></canvas>
-<canvas id="lf-cv" class="lens-field" aria-hidden="true"></canvas>
 <div class="wrap">
 
 <header class="bar">
-  <a class="logo" href="/">proofbridge</a>
+  <a class="logo" href="/"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="proofbridge" viewBox="0 0 6235.0 1084.0"><g transform="matrix(1 0 0 -1 -38.0 843.0)"><path fill="#ECECEC" d="M55 305V-48C55 -53 61 -56 65 -53C83 -41 104 -34 127 -34C150 -34 171 -41 189 -53C193 -56 199 -53 199 -48V-16C199 9 225 23 248 14C283 0 320 -8 360 -8C528 -8 665 132 665 305C665 478 528 618 360 618C192 618 55 478 55 305ZM197 291C197 401 278 494 372 494C457 494 523 417 523 319C523 209 442 116 348 116C263 116 197 193 197 291ZM1124 549V555C1124 587 1101 616 1069 618C1063 618 1058 618 1052 618C884 618 748 505 747 365V68C747 30 777 0 815 0H823C861 0 891 30 891 68V364C891 436 963 495 1052 495C1054 495 1056 495 1058 495C1091 494 1124 516 1124 549ZM1740 305C1740 478 1603 618 1435 618C1267 618 1130 478 1130 305C1130 132 1267 -8 1435 -8C1603 -8 1740 132 1740 305ZM1598 319C1598 209 1517 116 1423 116C1338 116 1272 193 1272 291C1272 401 1353 494 1447 494C1532 494 1598 417 1598 319ZM2404 305C2404 478 2267 618 2099 618C1931 618 1794 478 1794 305C1794 132 1931 -8 2099 -8C2267 -8 2404 132 2404 305ZM2262 319C2262 209 2181 116 2087 116C2002 116 1936 193 1936 291C1936 401 2017 494 2111 494C2196 494 2262 417 2262 319ZM2601 0H2609C2647 0 2677 30 2677 68V466C2677 478 2686 487 2698 487H2760C2794 487 2821 514 2821 548C2821 583 2794 610 2760 610H2698C2686 610 2677 620 2679 631C2687 682 2723 720 2766 720H2781C2815 720 2842 747 2842 781C2842 816 2815 843 2781 843H2765C2637 842 2534 739 2533 611C2533 610 2533 610 2532 610H2505C2471 610 2444 583 2444 549C2444 514 2471 487 2505 487H2512C2524 487 2533 478 2533 466V68C2533 30 2563 0 2601 0ZM2923 305C2923 132 3060 -8 3228 -8C3396 -8 3533 132 3533 305C3533 478 3396 618 3228 618C3188 618 3151 610 3116 596C3093 587 3067 601 3067 626V775C3067 813 3037 843 2999 843H2991C2953 843 2923 813 2923 775ZM3391 291C3391 193 3325 116 3240 116C3146 116 3065 209 3065 319C3065 417 3131 494 3216 494C3310 494 3391 401 3391 291ZM3992 549V555C3992 587 3969 616 3937 618C3931 618 3926 618 3920 618C3752 618 3616 505 3615 365V68C3615 30 3645 0 3683 0H3691C3729 0 3759 30 3759 68V364C3759 436 3831 495 3920 495C3922 495 3924 495 3926 495C3959 494 3992 516 3992 549ZM4128 0H4136C4174 0 4204 30 4204 68V542C4204 580 4174 610 4136 610H4128C4090 610 4060 580 4060 542V68C4060 30 4090 0 4128 0ZM4221 754C4221 803 4181 843 4132 843C4083 843 4043 803 4043 754C4043 705 4083 665 4132 665C4181 665 4221 705 4221 754ZM4896 305V775C4896 813 4866 843 4828 843H4820C4782 843 4752 813 4752 775V626C4752 601 4726 587 4703 596C4668 610 4631 618 4591 618C4423 618 4286 478 4286 305C4286 132 4423 -8 4591 -8C4759 -8 4896 132 4896 305ZM4754 319C4754 209 4673 116 4579 116C4494 116 4428 193 4428 291C4428 401 4509 494 4603 494C4688 494 4754 417 4754 319ZM5588 305C5588 478 5451 618 5283 618C5115 618 4978 478 4978 305C4978 132 5115 -8 5283 -8C5330 -8 5375 3 5414 22C5428 29 5444 20 5444 5V-21C5444 -75 5372 -118 5283 -118C5206 -118 5141 -85 5126 -42C5122 -30 5113 -21 5101 -21C5089 -21 5080 -30 5080 -42V-148C5080 -171 5092 -193 5112 -203C5161 -227 5220 -241 5283 -241C5451 -241 5587 -143 5588 -22ZM5446 319C5446 209 5365 116 5271 116C5186 116 5120 193 5120 291C5120 401 5201 494 5295 494C5380 494 5446 417 5446 319ZM6273 305C6273 478 6136 618 5968 618C5800 618 5663 478 5663 305C5663 132 5800 -8 5968 -8C6045 -8 6115 21 6169 69C6186 84 6184 111 6167 126L6123 165C6106 180 6081 177 6064 162C6034 134 5997 116 5956 116C5891 116 5838 161 5816 226C5812 236 5821 246 5831 246H6233C6253 246 6271 260 6272 281C6273 289 6273 297 6273 305ZM6085 356H5857C5836 356 5821 377 5831 395C5862 453 5918 494 5980 494C6041 494 6092 455 6116 396C6124 376 6107 356 6085 356Z"/><path fill="#FF6A00" d="M38 -144C38 -193 78 -233 127 -233C176 -233 216 -193 216 -144C216 -95 176 -55 127 -55C78 -55 38 -95 38 -144Z"/></g></svg></a>
   <a class="label" href="https://interactiondesign.nl/">Dennis Jansen ↗</a>
 </header>
 
@@ -190,150 +188,148 @@
 })();
 </script>
 <script>
-(function () {
-/* Headers in three bands by distance to the button, his own as they stand on his sites: far, the 19 observations of interactiondesign.nl
-   (the problems); closer, the headers of interactiondesign.nl/setup (the method); at the button, two lines about the lens. The turn is
-   split by the site's own rule. Lines on the rings: his own spoken words, verbatim, from the transcript of his talk of 2026-09-26
-   (C125), as they stand in his own reading copy DENNIS-spoken.md (md5 50184912ade2af3c331195d5fe8ff19a); the number is the byte
-   offset where each line starts. Brand names, real people, company names and characters left out. */
-const DATA = {"bands":[[["Your AI, my lens.",9,"proofbridge.nl, under the headline"],["A sparring partner, the start of a good UX conversation.",20,"interactiondesign.nl, the lens"]],[["Your expertise is the asset they cannot print.",28,"interactiondesign.nl/setup"],["Searching for my irrelevant to stay relevant.",28,"interactiondesign.nl/setup"],["AI doesn't say I don't know.",15,"interactiondesign.nl/setup"],["Nothing is true until validated.",16,"interactiondesign.nl/setup"],["The decisions have no knowledge.",-1,"interactiondesign.nl/setup"],["Instead of I ask, I do.",18,"interactiondesign.nl/setup"],["How do you bring the real world into AI?",32,"interactiondesign.nl/setup"]],[["DO YOU TRUST AI AS MUCH AS YOUR LAWYER?",16,"interactiondesign.nl, observation"],["THE TEACHER LET AI BUILD THE EXAM. EVERY STUDENT FAILED.",35,"interactiondesign.nl, observation"],["THE WHOLE DEPARTMENT. USELESS DURING THE FLOOD.",22,"interactiondesign.nl, observation"],["THEY ALREADY DECIDED THEY NEEDED AN APP.",21,"interactiondesign.nl, observation"],["HOW DO YOU KNOW IF YOUR AI MODELS ARE BASED ON THE RIGHT DATA?",16,"interactiondesign.nl, observation"],["2.5X FASTER CPU. NORMAL PEOPLE WON'T SEE IT.",17,"interactiondesign.nl, observation"],["SOMETHING GOES WRONG. AI CONFIRMS IT WAS EXACTLY THE INTENTION.",22,"interactiondesign.nl, observation"],["AI CAN'T TELL TIME FROM A CLOCK WITHOUT NUMBERS.",19,"interactiondesign.nl, observation"],["AI IS NOW THE DEVELOPER AND THE MANAGER. STILL NOT USER DRIVEN.",41,"interactiondesign.nl, observation"],["A DATA ERROR LIVED FOR A HUNDRED YEARS. THE STORY ABOUT IT IS ALSO WRONG.",40,"interactiondesign.nl, observation"],["THE CAUSE OF ULCERS WAS PROVEN IN 1984. PHARMA KEPT SELLING ANTACIDS.",40,"interactiondesign.nl, observation"],["BEST IN THE WORLD. $52 IN 43 MINUTES.",19,"interactiondesign.nl, observation"],["CUT 30% OF THE WORKFORCE WITH AI?",25,"interactiondesign.nl, observation"],["THE CLIENT IS HAPPY. THE PRODUCT IS NOT USED.",21,"interactiondesign.nl, observation"],["AI DOESN'T ASK WHAT IT IS MISSING.",15,"interactiondesign.nl, observation"],["FRESH FROM SCHOOL IS NOT EXPERIENCE.",18,"interactiondesign.nl, observation"],["THE ROUGH DIAMONDS ARE ALREADY IN THE ORGANISATION.",19,"interactiondesign.nl, observation"],["PROCUREMENT BUYS THE SOLUTION THAT SOUNDS REASONABLE ENOUGH.",30,"interactiondesign.nl, observation"],["NOT YOUR KEYS, NOT YOUR REASONING, NOT YOUR KNOWLEDGE.",35,"interactiondesign.nl, observation"]]],"frags":[["searching for my irrelevant to stay relevant",1119],["I decided to understand AI before I understood me",1168],["AI is like MP3",3624],["confident is not the same as correct",4464],["You have to bring your doubt yourself",4690],["The voices are flattening",5573],["knowledge is not truth",6697],["This sounds reasonable. This sounds like the truth",7642],["AI doesn't validate; AI rephrases",9985],["nothing is true until validated",10235],["I always needed to have multiple sources to reflect what is truth",10331],["lots of groundwork",10409],["go to people interviewing them",10443],["this room is basically an expert filter",10709],["AI is not the expert",11121],["everything keeps on sounding reasonable",11368],["The urgency is the lie",14437],["Verify by another channel",14913],["The technology gets smarter, but the defense did not change",15288],["Your expertise is the asset they cannot print",15425],["Money is easy to print",15607],["take what's useful and leave the rest",16231],["Don't fear, don't trust audit",16270],["AI is your junior",16558],["You're the expert in the room, always",16744],["The choice is whether you understand it before it does",17708],["what they can't teach you is hands-on work",21468],["Getting things done",21512],["if it's outside your expertise, you cannot audit it",22882],["it sounds reasonable, but it's maybe not factual",22943],["a recording studio of my expertise",25269],["I connect dots all the time",25308],["my expertise is looking outside of my compartment",31043],["The knowledge part is your expertise",32102],["My input needs to be raw because I don't like compression",34251],["It's always bottom-up, never top-down",35486]]};
-const PAGE = '#111014', INK = '#ECECEC', TURN = '#FF6A00', PHI = (1 + Math.sqrt(5)) / 2;
-/* the settings tried in the lens lab (proofbridge sandbox, v6 of 2026-12-04) */
-const S = { size: 100, rings: 10, edges: .7, fall: .5, bg: .4 };
+/* proofread on the block with the oneliner (his 2026-12-25 12:11): the same code as on interactiondesign.nl. Source: src/proofread.js; build.py places it unchanged. */
+(() => {
+  // ---- proofread: the oneliner and its text (only this block) ----
+  const PR = (() => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const NEAR = { q:'wa', w:'qeas', e:'wrsd', r:'etdf', t:'ryfg', y:'tugh', u:'yihj', i:'uojk', o:'ipkl', p:'ol', a:'sqwz', s:'adwezx', d:'sferxc', f:'dgrtcv', g:'fhtyvb', h:'gjyubn', j:'hkuinm', k:'jliom', l:'kop', z:'xas', x:'zcsd', c:'xvdf', v:'cbfg', b:'vngh', n:'bmhj', m:'njk' };
+    const T = { letter: 16, stagger: 180, pause: 200, move: 200, rest: 30, off: 80, settle: 600 };
+    const isL = ch => /^\p{L}$/u.test(ch);
+    let run = 0, timers = [];
+    const wait = ms => new Promise(r => timers.push(setTimeout(r, ms)));
+    const span = (cls, text) => { const e = document.createElement('span'); e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const box = (g, o) => { const r = g.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }; };
+    const glyphs = ln => [...ln.querySelectorAll('.c, .slip')].filter(g => !g.classList.contains('out') && g.style.position !== 'absolute');
 
-const OFF = matchMedia('(hover: none), (pointer: coarse), (max-width: 760px)');   /* off on mobile, as in the CSS */
-if (OFF.matches) return;
-const bgc = document.getElementById('lf-bg'), cv = document.getElementById('lf-cv'); if (!bgc || !cv || !cv.getContext) return;
-const bx = bgc.getContext('2d'), ctx = cv.getContext('2d');
-const L = [{ src: '/assets/lens/grid.webp', op: .5, period: 0 }, { src: '/assets/lens/hall.webp', op: 1, period: 7 }, { src: '/assets/lens/language.webp', op: .8, period: 9 }, { src: '/assets/lens/silhouettes.webp', op: .5, period: 11 }];
-L.forEach((l, i) => { l.phase = i * 1.7; l.el = new Image(); l.el.onload = () => { l.w = l.el.naturalWidth; l.h = l.el.naturalHeight; }; l.el.src = l.src; });
-
-let W = 0, H = 0, D = 1, btn = [0, 0], sc = PHI;
-function size() { D = Math.min(1.5, devicePixelRatio || 1); W = Math.round(innerWidth * D); H = Math.round(innerHeight * D); cv.width = bgc.width = W; cv.height = bgc.height = H; measure(); }
-function measure() { const el = document.querySelector('.ways .btn'); if (!el) return; const b = el.getBoundingClientRect(); btn = [(b.left + b.width / 2) * D, (b.top + b.height / 2) * D]; }
-const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const GL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
-/* areas: three bands by distance to the button, and a 3 x 3 grid inside each band; a new area brings the next header of its band */
-const orders = DATA.bands.map((b, k) => b.map((_, i) => i).sort((x, y) => hash(x, 5 + k) - hash(y, 5 + k)));
-let zone = -1, visit = 0, band = 2, head = 0, swap = 1;
-let tx = 0, ty = 0, lx = 0, ly = 0, sp = 0, built = 0, hb = 0, holdUntil = 0, last = performance.now(), t0 = last, lastIn = -1e9, rot = [];
-const coarse = matchMedia('(pointer: coarse)').matches, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function aim(x, y) { tx = x * D; ty = y * D; lastIn = performance.now(); }
-addEventListener('pointermove', e => { aim(e.clientX, e.clientY); }, { passive: true });
-addEventListener('pointerdown', e => { aim(e.clientX, e.clientY); }, { passive: true });
-addEventListener('touchmove', e => { const t = e.touches[0]; if (t) aim(t.clientX, t.clientY); }, { passive: true });
-
-function wrap(text, maxW) { const ws = text.split(' '), out = []; let cur = ''; for (const w of ws) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; } if (cur) out.push(cur); return out; }
-
-function frame(now) {
-  if (OFF.matches) { requestAnimationFrame(frame); return; }   /* a desktop window made narrow: nothing is drawn */
-  const dt = Math.min(.05, (now - last) / 1000); last = now; const T = (now - t0) / 1000;
-  if (!reduced && coarse && now - lastIn > 3000) { tx = W * (.55 + .3 * Math.sin(T * .17)); ty = H * (.5 + .3 * Math.sin(T * .23 + 1)); }
-  const plx = lx, ply = ly, k = 1 - Math.pow(.82, dt * 60); lx += (tx - lx) * k; ly += (ty - ly) * k;
-  const v = Math.hypot(lx - plx, ly - ply) / D / Math.max(dt, .001); sp += (v - sp) * Math.min(1, dt * 6);
-  /* moving completes, standing still lets it fall apart */
-  const moving = sp > 25;
-  if (reduced) built = 1; else built = Math.max(0, Math.min(1, built + dt * (moving ? .9 + Math.min(1, sp / 400) : -(.15 + 1.2 * S.fall))));
-
-  /* the scale: one number for the whole lens, so nothing distorts. Distance to the button, as a share of the distance to the farthest
-     corner, or closeness to any corner, sets it: 1.2 at the button, phi^2 in the corners, in even (geometric) steps between */
-  const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => Math.hypot(x - btn[0], y - btn[1])));
-  const away = Math.min(1, Math.hypot(lx - btn[0], ly - btn[1]) / (far * .8));
-  const corner = Math.max(0, 1 - Math.min(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => Math.hypot(lx - x, ly - y))) / (Math.hypot(W, H) * .3));
-  const f = Math.max(away, corner), fe = f * f * (3 - 2 * f);   /* every corner blows the lens up, wherever the button is */
-  const SMIN = 1.2, SMAX = PHI * PHI;   /* smallest at the button 20% up (his 14:30); the corners stay at phi^2 */
-  sc += (SMIN * Math.pow(SMAX / SMIN, fe) - sc) * Math.min(1, dt * 3);
-  /* which band and which area the lens is in */
-  const b = f < .22 ? 0 : f < .5 ? 1 : 2;
-  const z = b * 10 + Math.min(2, Math.floor(lx / W * 3)) + 3 * Math.min(2, Math.floor(ly / H * 3));
-  if (z !== zone) { zone = z; visit++; band = b; head = orders[b][visit % orders[b].length]; swap = 0; }
-  swap = Math.min(1, swap + dt * 1.6);
-  /* once the header is complete it stays for 3 seconds (his 2026-12-06 15:15), then falls apart at the same pace as the rings */
-  if (built >= .98 && swap >= 1) holdUntil = now + 3000;
-  hb = now < holdUntil ? 1 : Math.max(built, hb - dt * (.15 + 1.2 * S.fall));
-
-  const U = S.size / 100 * D * Math.max(.75, Math.min(1, innerWidth / 1100)) * sc;   /* the unit of the whole lens at this scale */
-  const R = 150 * U;
-  /* the edges: restless, never deformed */
-  const edge = Math.max(0, 1 - Math.min(lx, W - lx, ly, H - ly) / (R * 1.4)) * S.edges;
-
-  /* the field behind: his stills, slow, faint, grey */
-  bx.globalAlpha = 1; bx.fillStyle = PAGE; bx.fillRect(0, 0, W, H);
-  L.forEach((l, i) => {
-    if (!l.w) return; const f = l.period ? .45 + .55 * (.5 + .5 * Math.sin(T * 2 * Math.PI / l.period + l.phase)) : 1;
-    const kk = Math.max(W / l.w, H / l.h); bx.globalAlpha = S.bg * .7 * l.op * f; bx.drawImage(l.el, (W - l.w * kk) / 2, (H - l.h * kk) / 2, l.w * kk, l.h * kk);
-  });
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-
-  /* the header in the centre, and the room it needs */
-  const [htext, hcut] = DATA.bands[band][head], fsH = 15 * U;
-  ctx.font = `800 ${fsH}px "Libre Franklin", system-ui, sans-serif`;
-  const rows = wrap(htext, fsH * 13), lh = fsH * 1.12, bw = Math.max(...rows.map(r => ctx.measureText(r).width)), bh = rows.length * lh;
-  /* the content adapts to the scale, the proportions do not: fewer rings near the button, all of them far away */
-  const inner = Math.hypot(bw / 2, bh / 2) + 1.2 * fsH, ratio = Math.pow(PHI, .25), n = Math.max(3, Math.round(3 + (S.rings - 3) * fe));
-  while (rot.length < 14) rot.push(hash(rot.length, 7) * 6.28);
-  const OUT = inner * Math.pow(ratio, n - 1);
-  const veil = ctx.createRadialGradient(lx, ly, 0, lx, ly, OUT * 1.1);
-  veil.addColorStop(0, `rgba(17,16,20,${.55 + .35 * built})`); veil.addColorStop(Math.min(.9, inner / OUT), `rgba(17,16,20,${.4 + .3 * built})`); veil.addColorStop(1, 'rgba(17,16,20,0)');
-  ctx.fillStyle = veil; ctx.fillRect(0, 0, W, H);
-
-  /* the rings: his spoken lines, one per ring, chosen by the area */
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (let r = 0; r < n; r++) {
-    const rad = inner * Math.pow(ratio, r), q = n > 1 ? r / (n - 1) : 0;
-    const done = Math.max(0, Math.min(1, built * (n + 1.5) - r * .85)) * (1 - .5 * edge * q);   /* the centre first; near the edges never quite settled */
-    const spin = (r % 2 ? 1 : -1) * (.04 + .22 * q) * (1 + 2 * edge) * (reduced ? 0 : 1);
-    rot[r] += spin * dt * (1.4 - built);
-    const [line] = DATA.frags[(r * 7 + zone * 5 + visit) % DATA.frags.length], seq = (line.toUpperCase() + '  ·  ').split('');
-    const fs = 10 * U * Math.pow(ratio, r * .5), step = fs * .8, count = Math.floor(2 * Math.PI * rad / step);
-    const fade = 1 - Math.pow(q, 1.5) * .7;
-    ctx.globalAlpha = .1 * fade * (.4 + .6 * built); ctx.strokeStyle = INK; ctx.lineWidth = D; ctx.setLineDash([D, 6 * D]);
-    ctx.beginPath(); ctx.arc(lx, ly, rad, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-    ctx.font = `500 ${fs}px "Libre Franklin", system-ui, sans-serif`; ctx.fillStyle = INK;
-    const flick = Math.floor(T * (3 + 6 * edge));
-    for (let j = 0; j < count; j++) {
-      const h1 = hash(r * 997 + j, 11), h2 = hash(r * 997 + j, 29), h3 = hash(r * 997 + j, 41);
-      if (h1 > .2 + .8 * done) continue;
-      const right = h2 < done, ch = right ? seq[j % seq.length] : GL[Math.floor(hash(j + flick * 31, r) * 26)];
-      if (ch === ' ') continue;
-      const a = rot[r] + j * step / rad, drift = (1 - done) * (10 + 50 * h3) * U;            /* falling apart: letters drift off their ring */
-      const x = lx + Math.cos(a) * (rad + drift * Math.cos(h3 * 6.28)), y = ly + Math.sin(a) * (rad + drift * Math.sin(h3 * 6.28));
-      ctx.globalAlpha = fade * (right ? .4 + .55 * done : .16 + .12 * edge);   /* no block behind the text: the rings run on, transparent */
-      const ang = a + Math.PI / 2 + (1 - done) * (h3 - .5) * 1.2;
-      ctx.setTransform(Math.cos(ang), Math.sin(ang), -Math.sin(ang), Math.cos(ang), x, y); ctx.fillText(ch, 0, 0);
+    // el becomes: a hidden whole sentence for screen readers, and lines of words of letters that keep their line breaks
+    function build(el) {
+      const full = el.textContent, vis = span(''), words = [], rows = [], range = document.createRange();
+      vis.setAttribute('aria-hidden', 'true'); let top = null;
+      // the lines as the browser breaks the plain text now; the split text holds them
+      (function walk(node, turn) {
+        node.childNodes.forEach(c => {
+          if (c.nodeType === 1) return walk(c, turn || c.classList.contains('turn'));
+          let pos = 0;
+          c.textContent.split(/(\s+)/).forEach(part => {
+            const from = pos; pos += part.length;
+            if (!part) return;
+            if (/^\s+$/.test(part)) { if (rows.length) rows[rows.length - 1].push(span('c sp', ' ')); return; }
+            range.setStart(c, from); range.setEnd(c, pos); const y = Math.round(range.getBoundingClientRect().top);
+            if (top === null || Math.abs(y - top) > 2) { rows.push([]); top = y; }
+            const w = span('w' + (turn ? ' t' : '')); let at = from;
+            [...part].forEach(ch => { const g = span('c', ch); range.setStart(c, at); range.setEnd(c, at += ch.length); g._x = range.getBoundingClientRect().left; w.append(g); });
+            rows[rows.length - 1].push(w); words.push(w);
+          });
+        });
+      })(el, false);
+      const lines = rows.map(r => { while (r.length && r[r.length - 1].classList.contains('sp')) r.pop(); const ln = span('ln'); ln.append(...r); vis.append(ln); return ln; });
+      el.textContent = ''; el.append(span('sr-text', full), vis); el.classList.add('pr');
+      // every letter back on the exact spot it has in the plain text (the browser kerns plain text; split letters lose that), so nothing shifts when the plain text returns
+      lines.forEach(ln => { const gs = [...ln.querySelectorAll('.c:not(.sp)')], now = gs.map(g => g.getBoundingClientRect().left); let done = 0;
+        gs.forEach((g, k) => { const shift = (g._x - gs[0]._x) - (now[k] - now[0]); if (Math.abs(shift - done) > 0.01) g.style.marginLeft = (shift - done) + 'px'; done = shift; }); });
+      return { vis, lines, words };
     }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-  }
 
-  /* the header: complete while the lens moves, falling apart when it stops; a new area scrambles it into the next one */
-  const clash = 1;
-  ctx.font = `800 ${fsH}px "Libre Franklin", system-ui, sans-serif`; ctx.textAlign = 'left';
-  let idx = 0; const total = htext.length;
-  rows.forEach((row, ri) => {
-    const y0 = ly - bh / 2 + lh * (ri + .5); let x = lx - ctx.measureText(row).width / 2;
-    for (const c of row) {
-      const w = ctx.measureText(c).width, hh = hash(idx, 77), hv = hash(idx, 91);
-      const shown = Math.max(0, Math.min(1, (hb - hh * .5) * 2)) * Math.min(1, swap * 1.4 + hh * .2);
-      if (c !== ' ' && shown > .02) {
-        const settled = shown > .85, off = (1 - shown) * (30 + 90 * hv) * U, ang = (1 - shown) * (hh - .5) * 1.6;
-        const px = x + Math.cos(hv * 6.28) * off, py = y0 + Math.sin(hv * 6.28) * off - (1 - shown) * 20 * U;
-        ctx.globalAlpha = (.2 + .8 * shown) * clash; ctx.fillStyle = hcut >= 0 && idx >= hcut ? TURN : INK;
-        ctx.setTransform(Math.cos(ang), Math.sin(ang), -Math.sin(ang), Math.cos(ang), px, py);
-        ctx.fillText(settled ? c : GL[Math.floor(hash(idx, Math.floor(T * 10)) * 26)], 0, 0);
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // where a fast typist slips: words of four letters or more, spread through the text, the kinds in turn
+    function slips(words, count) {
+      const cand = words.map(w => { const cs = [...w.children]; let e = cs.length; while (e > 0 && /^[^\p{L}\p{N}]$/u.test(cs[e - 1].textContent)) e--; const ls = cs.slice(0, e); return ls.every(c => isL(c.textContent)) ? ls : []; }).filter(ls => ls.length >= 4);
+      const n = Math.min(count, cand.length), out = [];
+      const kinds = [
+        ls => { for (let i = ls.length - 3; i >= 1; i--) if (ls[i].textContent.toLowerCase() !== ls[i + 1].textContent.toLowerCase()) return { kind: 'swap', a: ls[i], b: ls[i + 1] }; },
+        ls => ({ kind: 'double', a: ls[Math.floor((ls.length - 1) / 2)] }),
+        ls => ({ kind: 'missing', a: ls[2] }),
+        ls => { for (let i = ls.length - 2; i >= 1; i--) { const ch = ls[i].textContent, nb = (NEAR[ch.toLowerCase()] || '')[0]; if (nb) return { kind: 'typo', a: ls[i], wrong: ch === ch.toLowerCase() ? nb : nb.toUpperCase() }; } },
+      ];
+      for (let i = 0; i < n; i++) { const m = kinds[i % 4](cand[Math.floor(((i + 0.5) * cand.length) / n)]); if (m) out.push(m); }
+      out.forEach(m => {
+        if (m.kind === 'swap') { m.a.before(m.b); m.anchor = m.a; m.marked = [m.b, m.a]; }
+        if (m.kind === 'double') { m.slip = span('slip', m.a.textContent); m.a.after(m.slip); m.anchor = m.slip; m.marked = [m.slip]; }
+        if (m.kind === 'missing') { m.anchor = m.a.previousElementSibling; m.a.classList.add('out'); m.marked = []; }
+        if (m.kind === 'typo') { m.slip = span('slip', m.wrong); m.a.before(m.slip); m.a.classList.add('out'); m.anchor = m.slip; m.marked = [m.slip]; }
+      });
+      return out;
+    }
+
+    async function play(el, id) {
+      const { vis, lines, words } = build(el);
+      const wordCount = words.length, em = parseFloat(getComputedStyle(el).fontSize);
+      const mistakes = slips(words, Math.max(1, Math.min(5, Math.round(wordCount / 6))));
+      const o = () => el.getBoundingClientRect();
+      const accentOf = g => (g.closest('.t') ? getComputedStyle(el).getPropertyValue('--fg').trim() || '#ECECEC' : '#FF6A00');
+      const textOf = g => getComputedStyle(g.closest('.w') || el).color;
+      const carets = lines.map(() => { const c = span('caret'); c.setAttribute('aria-hidden', 'true'); el.append(c); return c; });
+      const at = (c, x, y, h, ms) => { c.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.65, 0, 0.35, 1)` : 'none'; c.style.transform = `translate(${x}px, ${y + (h - 0.8 * em) / 2}px)`; };
+      // typing: every line at once, a little after the one above
+      const ends = [];
+      const typed = lines.map((ln, n) => new Promise(done => {
+        const gs = glyphs(ln), org = o();
+        const first = gs.length ? box(gs[0], org) : { x: 0, y: 0, h: em };
+        const stops = [{ x: first.x, y: first.y, h: first.h }, ...gs.map(g => { const b = box(g, org); return { x: b.x + b.w, y: b.y, h: b.h }; })];
+        const start = performance.now() + n * T.stagger; ends[n] = n * T.stagger + gs.length * T.letter; let head = 0;
+        (function frame(now) {
+          if (id !== run) return done();
+          if (now >= start) { carets[n].style.opacity = 1; const to = Math.min(gs.length, Math.floor((now - start) / T.letter));
+            for (; head < to; head++) gs[head].classList.add('on'); const s = stops[head]; at(carets[n], s.x, s.y, s.h, 0); }
+          head < gs.length ? requestAnimationFrame(frame) : done();
+        })(performance.now());
+      }));
+      await Promise.all(typed); if (id !== run) return;
+      const last = ends.lastIndexOf(Math.max(...ends)), caret = carets[last];
+      carets.forEach((c, n) => { if (n !== last) { c.style.transition = 'opacity 150ms'; c.style.opacity = 0; } });
+      await wait(T.pause); if (id !== run) return;
+      // proofreading: one caret, in reading order
+      const A = (g, frames, opt) => g.animate(frames, Object.assign({ easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }, opt));
+      const flip = (ref, change, ms) => { const ln = ref.closest('.ln'), gs = glyphs(ln), after = gs.slice(gs.indexOf(ref) + 1), was = after.map(g => g.getBoundingClientRect().left); change();
+        after.forEach((g, k) => { if (!g.isConnected || g.style.position === 'absolute') return; const d = was[k] - g.getBoundingClientRect().left; if (d) A(g, [{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: ms }); }); };
+      const lift = g => { const r = g.getBoundingClientRect(), p = g.closest('.ln').getBoundingClientRect(); g.style.position = 'absolute'; g.style.left = (r.left - p.left) + 'px'; g.style.top = (r.top - p.top) + 'px'; };
+      const settle = (g, accent, delay) => { const to = textOf(g); g.style.color = ''; A(g, [{ color: accent }, { color: to }], { duration: T.settle, delay, fill: 'backwards', easing: 'ease-in' }); };
+      for (const m of mistakes) {
+        let b = box(m.anchor, o()); at(caret, b.x + b.w, b.y, b.h, T.move);
+        await wait(T.move + T.rest); if (id !== run) return;
+        caret.style.opacity = 0; m.marked.forEach(g => { g.style.color = accentOf(g); });
+        await wait(T.off); if (id !== run) return; caret.style.transition = 'none'; caret.style.opacity = 1;
+        await wait(T.rest); if (id !== run) return;
+        let endOf = m.a, ms = 300;
+        if (m.kind === 'typo') {
+          const acc = accentOf(m.slip);
+          flip(m.slip, () => { lift(m.slip); m.a.classList.remove('out'); m.a.classList.add('on'); }, 300);
+          A(m.slip, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${0.35 * em}px)`, opacity: 0 }], { duration: 250, fill: 'forwards', easing: 'ease-in' }).onfinish = () => m.slip.remove();
+          A(m.a, [{ transform: `translateY(${-0.35 * em}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300 }); settle(m.a, acc, 300);
+        } else if (m.kind === 'swap') {
+          const org = o(), left = box(m.b, org).x, right = box(m.a, org).x; m.b.before(m.a);
+          const org2 = o(), dA = right - box(m.a, org2).x, dB = left - box(m.b, org2).x; ms = 380;
+          A(m.b, [{ transform: `translate(${dB}px, 0)` }, { transform: `translate(${dB / 2}px, ${-0.45 * em}px)` }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' });
+          A(m.a, [{ transform: `translate(${dA}px, 0)` }, { transform: `translate(${dA / 2}px, ${0.15 * em}px)` }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' });
+          m.marked.forEach(g => settle(g, accentOf(g), 300)); endOf = m.b;
+        } else if (m.kind === 'missing') {
+          ms = 370; flip(m.anchor, () => { m.a.classList.remove('out'); m.a.classList.add('on'); }, 320);
+          A(m.a, [{ transform: `translateY(${-0.5 * em}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: 50, fill: 'backwards' }); settle(m.a, accentOf(m.a), 370);
+        } else {
+          const org = o(), from = box(m.slip, org).x, twin = box(m.a, org).x;
+          flip(m.slip, () => lift(m.slip), 300);
+          A(m.slip, [{ transform: 'none', opacity: 1 }, { transform: `translateX(${twin - from}px)`, opacity: 0 }], { duration: 300, fill: 'forwards', easing: 'ease-in-out' }).onfinish = () => m.slip.remove();
+        }
+        b = box(endOf, o()); at(caret, b.x + b.w, b.y, b.h, ms);
+        await wait(ms); if (id !== run) return;
       }
-      x += w; idx++;
+      caret.style.transition = 'opacity 300ms'; caret.style.opacity = 0;
     }
-    idx++;
-  });
-  ctx.globalAlpha = 1;
-  requestAnimationFrame(frame);
-}
-
-let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const ax = lx / W, ay = ly / H; size(); lx = tx = ax * W; ly = ty = ay * H; }, 200); });
-document.fonts && document.fonts.ready.then(measure);
-size(); lx = tx = W * (innerWidth > 760 ? .62 : .5); ly = ty = H * .55; requestAnimationFrame(frame);
+    return function (els, restore) {
+      run++; timers.forEach(clearTimeout); timers = [];
+      if (still.matches || !('animate' in Element.prototype)) return;
+      const id = run;
+      Promise.all(els.map(el => play(el, id))).then(() => wait(900)).then(() => { if (id === run) restore(); });
+      // the held line breaks belong to this width: on a resize the plain text comes back
+      addEventListener('resize', () => { if (id === run) { run++; restore(); } }, { once: true });
+    };
+  })();
+  const els = [document.getElementById('h1'), document.querySelector('.intro .claim')].filter(Boolean);
+  const plainHTML = els.map(e => e.innerHTML); let started = false;
+  const plain = () => els.forEach((e, k) => { e.classList.remove('pr'); e.innerHTML = plainHTML[k]; e.style.visibility = ''; });
+  const start = () => { if (started) return; started = true; plain(); PR(els, plain); };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'animate' in Element.prototype) els.forEach(e => { e.style.visibility = 'hidden'; });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(start); setTimeout(start, 1500);
 })();
 </script>
 </body>

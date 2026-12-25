@@ -1,0 +1,145 @@
+<script>
+/* proofread on the block with the oneliner (his 2026-12-25 12:11): the same code as on interactiondesign.nl. Source: src/proofread.js; build.py places it unchanged. */
+(() => {
+  // ---- proofread: the oneliner and its text (only this block) ----
+  const PR = (() => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const NEAR = { q:'wa', w:'qeas', e:'wrsd', r:'etdf', t:'ryfg', y:'tugh', u:'yihj', i:'uojk', o:'ipkl', p:'ol', a:'sqwz', s:'adwezx', d:'sferxc', f:'dgrtcv', g:'fhtyvb', h:'gjyubn', j:'hkuinm', k:'jliom', l:'kop', z:'xas', x:'zcsd', c:'xvdf', v:'cbfg', b:'vngh', n:'bmhj', m:'njk' };
+    const T = { letter: 16, stagger: 180, pause: 200, move: 200, rest: 30, off: 80, settle: 600 };
+    const isL = ch => /^\p{L}$/u.test(ch);
+    let run = 0, timers = [];
+    const wait = ms => new Promise(r => timers.push(setTimeout(r, ms)));
+    const span = (cls, text) => { const e = document.createElement('span'); e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const box = (g, o) => { const r = g.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }; };
+    const glyphs = ln => [...ln.querySelectorAll('.c, .slip')].filter(g => !g.classList.contains('out') && g.style.position !== 'absolute');
+
+    // el becomes: a hidden whole sentence for screen readers, and lines of words of letters that keep their line breaks
+    function build(el) {
+      const full = el.textContent, vis = span(''), words = [], rows = [], range = document.createRange();
+      vis.setAttribute('aria-hidden', 'true'); let top = null;
+      // the lines as the browser breaks the plain text now; the split text holds them
+      (function walk(node, turn) {
+        node.childNodes.forEach(c => {
+          if (c.nodeType === 1) return walk(c, turn || c.classList.contains('turn'));
+          let pos = 0;
+          c.textContent.split(/(\s+)/).forEach(part => {
+            const from = pos; pos += part.length;
+            if (!part) return;
+            if (/^\s+$/.test(part)) { if (rows.length) rows[rows.length - 1].push(span('c sp', ' ')); return; }
+            range.setStart(c, from); range.setEnd(c, pos); const y = Math.round(range.getBoundingClientRect().top);
+            if (top === null || Math.abs(y - top) > 2) { rows.push([]); top = y; }
+            const w = span('w' + (turn ? ' t' : '')); let at = from;
+            [...part].forEach(ch => { const g = span('c', ch); range.setStart(c, at); range.setEnd(c, at += ch.length); g._x = range.getBoundingClientRect().left; w.append(g); });
+            rows[rows.length - 1].push(w); words.push(w);
+          });
+        });
+      })(el, false);
+      const lines = rows.map(r => { while (r.length && r[r.length - 1].classList.contains('sp')) r.pop(); const ln = span('ln'); ln.append(...r); vis.append(ln); return ln; });
+      el.textContent = ''; el.append(span('sr-text', full), vis); el.classList.add('pr');
+      // every letter back on the exact spot it has in the plain text (the browser kerns plain text; split letters lose that), so nothing shifts when the plain text returns
+      lines.forEach(ln => { const gs = [...ln.querySelectorAll('.c:not(.sp)')], now = gs.map(g => g.getBoundingClientRect().left); let done = 0;
+        gs.forEach((g, k) => { const shift = (g._x - gs[0]._x) - (now[k] - now[0]); if (Math.abs(shift - done) > 0.01) g.style.marginLeft = (shift - done) + 'px'; done = shift; }); });
+      return { vis, lines, words };
+    }
+
+    // where a fast typist slips: words of four letters or more, spread through the text, the kinds in turn
+    function slips(words, count) {
+      const cand = words.map(w => { const cs = [...w.children]; let e = cs.length; while (e > 0 && /^[^\p{L}\p{N}]$/u.test(cs[e - 1].textContent)) e--; const ls = cs.slice(0, e); return ls.every(c => isL(c.textContent)) ? ls : []; }).filter(ls => ls.length >= 4);
+      const n = Math.min(count, cand.length), out = [];
+      const kinds = [
+        ls => { for (let i = ls.length - 3; i >= 1; i--) if (ls[i].textContent.toLowerCase() !== ls[i + 1].textContent.toLowerCase()) return { kind: 'swap', a: ls[i], b: ls[i + 1] }; },
+        ls => ({ kind: 'double', a: ls[Math.floor((ls.length - 1) / 2)] }),
+        ls => ({ kind: 'missing', a: ls[2] }),
+        ls => { for (let i = ls.length - 2; i >= 1; i--) { const ch = ls[i].textContent, nb = (NEAR[ch.toLowerCase()] || '')[0]; if (nb) return { kind: 'typo', a: ls[i], wrong: ch === ch.toLowerCase() ? nb : nb.toUpperCase() }; } },
+      ];
+      for (let i = 0; i < n; i++) { const m = kinds[i % 4](cand[Math.floor(((i + 0.5) * cand.length) / n)]); if (m) out.push(m); }
+      out.forEach(m => {
+        if (m.kind === 'swap') { m.a.before(m.b); m.anchor = m.a; m.marked = [m.b, m.a]; }
+        if (m.kind === 'double') { m.slip = span('slip', m.a.textContent); m.a.after(m.slip); m.anchor = m.slip; m.marked = [m.slip]; }
+        if (m.kind === 'missing') { m.anchor = m.a.previousElementSibling; m.a.classList.add('out'); m.marked = []; }
+        if (m.kind === 'typo') { m.slip = span('slip', m.wrong); m.a.before(m.slip); m.a.classList.add('out'); m.anchor = m.slip; m.marked = [m.slip]; }
+      });
+      return out;
+    }
+
+    async function play(el, id) {
+      const { vis, lines, words } = build(el);
+      const wordCount = words.length, em = parseFloat(getComputedStyle(el).fontSize);
+      const mistakes = slips(words, Math.max(1, Math.min(5, Math.round(wordCount / 6))));
+      const o = () => el.getBoundingClientRect();
+      const accentOf = g => (g.closest('.t') ? getComputedStyle(el).getPropertyValue('--fg').trim() || '#ECECEC' : '#FF6A00');
+      const textOf = g => getComputedStyle(g.closest('.w') || el).color;
+      const carets = lines.map(() => { const c = span('caret'); c.setAttribute('aria-hidden', 'true'); el.append(c); return c; });
+      const at = (c, x, y, h, ms) => { c.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.65, 0, 0.35, 1)` : 'none'; c.style.transform = `translate(${x}px, ${y + (h - 0.8 * em) / 2}px)`; };
+      // typing: every line at once, a little after the one above
+      const ends = [];
+      const typed = lines.map((ln, n) => new Promise(done => {
+        const gs = glyphs(ln), org = o();
+        const first = gs.length ? box(gs[0], org) : { x: 0, y: 0, h: em };
+        const stops = [{ x: first.x, y: first.y, h: first.h }, ...gs.map(g => { const b = box(g, org); return { x: b.x + b.w, y: b.y, h: b.h }; })];
+        const start = performance.now() + n * T.stagger; ends[n] = n * T.stagger + gs.length * T.letter; let head = 0;
+        (function frame(now) {
+          if (id !== run) return done();
+          if (now >= start) { carets[n].style.opacity = 1; const to = Math.min(gs.length, Math.floor((now - start) / T.letter));
+            for (; head < to; head++) gs[head].classList.add('on'); const s = stops[head]; at(carets[n], s.x, s.y, s.h, 0); }
+          head < gs.length ? requestAnimationFrame(frame) : done();
+        })(performance.now());
+      }));
+      await Promise.all(typed); if (id !== run) return;
+      const last = ends.lastIndexOf(Math.max(...ends)), caret = carets[last];
+      carets.forEach((c, n) => { if (n !== last) { c.style.transition = 'opacity 150ms'; c.style.opacity = 0; } });
+      await wait(T.pause); if (id !== run) return;
+      // proofreading: one caret, in reading order
+      const A = (g, frames, opt) => g.animate(frames, Object.assign({ easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }, opt));
+      const flip = (ref, change, ms) => { const ln = ref.closest('.ln'), gs = glyphs(ln), after = gs.slice(gs.indexOf(ref) + 1), was = after.map(g => g.getBoundingClientRect().left); change();
+        after.forEach((g, k) => { if (!g.isConnected || g.style.position === 'absolute') return; const d = was[k] - g.getBoundingClientRect().left; if (d) A(g, [{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: ms }); }); };
+      const lift = g => { const r = g.getBoundingClientRect(), p = g.closest('.ln').getBoundingClientRect(); g.style.position = 'absolute'; g.style.left = (r.left - p.left) + 'px'; g.style.top = (r.top - p.top) + 'px'; };
+      const settle = (g, accent, delay) => { const to = textOf(g); g.style.color = ''; A(g, [{ color: accent }, { color: to }], { duration: T.settle, delay, fill: 'backwards', easing: 'ease-in' }); };
+      for (const m of mistakes) {
+        let b = box(m.anchor, o()); at(caret, b.x + b.w, b.y, b.h, T.move);
+        await wait(T.move + T.rest); if (id !== run) return;
+        caret.style.opacity = 0; m.marked.forEach(g => { g.style.color = accentOf(g); });
+        await wait(T.off); if (id !== run) return; caret.style.transition = 'none'; caret.style.opacity = 1;
+        await wait(T.rest); if (id !== run) return;
+        let endOf = m.a, ms = 300;
+        if (m.kind === 'typo') {
+          const acc = accentOf(m.slip);
+          flip(m.slip, () => { lift(m.slip); m.a.classList.remove('out'); m.a.classList.add('on'); }, 300);
+          A(m.slip, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${0.35 * em}px)`, opacity: 0 }], { duration: 250, fill: 'forwards', easing: 'ease-in' }).onfinish = () => m.slip.remove();
+          A(m.a, [{ transform: `translateY(${-0.35 * em}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300 }); settle(m.a, acc, 300);
+        } else if (m.kind === 'swap') {
+          const org = o(), left = box(m.b, org).x, right = box(m.a, org).x; m.b.before(m.a);
+          const org2 = o(), dA = right - box(m.a, org2).x, dB = left - box(m.b, org2).x; ms = 380;
+          A(m.b, [{ transform: `translate(${dB}px, 0)` }, { transform: `translate(${dB / 2}px, ${-0.45 * em}px)` }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' });
+          A(m.a, [{ transform: `translate(${dA}px, 0)` }, { transform: `translate(${dA / 2}px, ${0.15 * em}px)` }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' });
+          m.marked.forEach(g => settle(g, accentOf(g), 300)); endOf = m.b;
+        } else if (m.kind === 'missing') {
+          ms = 370; flip(m.anchor, () => { m.a.classList.remove('out'); m.a.classList.add('on'); }, 320);
+          A(m.a, [{ transform: `translateY(${-0.5 * em}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: 50, fill: 'backwards' }); settle(m.a, accentOf(m.a), 370);
+        } else {
+          const org = o(), from = box(m.slip, org).x, twin = box(m.a, org).x;
+          flip(m.slip, () => lift(m.slip), 300);
+          A(m.slip, [{ transform: 'none', opacity: 1 }, { transform: `translateX(${twin - from}px)`, opacity: 0 }], { duration: 300, fill: 'forwards', easing: 'ease-in-out' }).onfinish = () => m.slip.remove();
+        }
+        b = box(endOf, o()); at(caret, b.x + b.w, b.y, b.h, ms);
+        await wait(ms); if (id !== run) return;
+      }
+      caret.style.transition = 'opacity 300ms'; caret.style.opacity = 0;
+    }
+    return function (els, restore) {
+      run++; timers.forEach(clearTimeout); timers = [];
+      if (still.matches || !('animate' in Element.prototype)) return;
+      const id = run;
+      Promise.all(els.map(el => play(el, id))).then(() => wait(900)).then(() => { if (id === run) restore(); });
+      // the held line breaks belong to this width: on a resize the plain text comes back
+      addEventListener('resize', () => { if (id === run) { run++; restore(); } }, { once: true });
+    };
+  })();
+  const els = [document.getElementById('h1'), document.querySelector('.intro .claim')].filter(Boolean);
+  const plainHTML = els.map(e => e.innerHTML); let started = false;
+  const plain = () => els.forEach((e, k) => { e.classList.remove('pr'); e.innerHTML = plainHTML[k]; e.style.visibility = ''; });
+  const start = () => { if (started) return; started = true; plain(); PR(els, plain); };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'animate' in Element.prototype) els.forEach(e => { e.style.visibility = 'hidden'; });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(start); setTimeout(start, 1500);
+})();
+</script>
