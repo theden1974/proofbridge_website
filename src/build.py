@@ -325,3 +325,13 @@ open(f"{OUT}/sitemap.xml", "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<
 import re
 txt = re.sub(r'<script.*?</script>', '', page[page.index('<body>'):], flags=re.S); txt = re.sub(r'<[^>]+>', ' ', txt)
 print("visible words:", len(html.unescape(txt).split()), "| record:", record)
+
+# ---------- measuring, in the open (his 2026-12-28 22:48): Cloudflare Web Analytics no longer injects its script on the way out;
+# the same script stands in every page here, from src/analytics.html, so what is served is what is committed (check.py C12) ----------
+_beacon = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'analytics.html'), encoding='utf-8').read().strip()
+for _f in ['index.html', '404.html', 'agents/index.html', 'ask/index.html', 'ledger/index.html', 'mcp/index.html', 'mcp/vtc/index.html', 'proof/index.html', 'protocol/index.html']:
+    _p = os.path.join(OUT, _f)
+    if not os.path.exists(_p): continue
+    _s = open(_p, encoding='utf-8').read()
+    if 'static.cloudflareinsights.com/beacon.min.js' in _s or '</body>' not in _s: continue
+    _i = _s.rindex('</body>'); open(_p, 'w', encoding='utf-8').write(_s[:_i] + _beacon + '\n' + _s[_i:])
