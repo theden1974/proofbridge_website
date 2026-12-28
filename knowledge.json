@@ -79,6 +79,19 @@
         "state": "anchored: Bitcoin block 978939 attests the record (earliest of the attestations in the .ots); upgraded 2026-12-06",
         "check": "opentimestamps.org: drop the record file and this .ots"
       }
+    },
+    {
+      "id": "ux-lens-v7",
+      "title": "Knowledge record: UX lens v7",
+      "about_sha256": "d6cc01013ef42e98e1f9a486a26e3a1eb430067fc4decfa16501d5aa579b3e2c",
+      "previous_sha256": "42b4a0aa294aa592795e96b209b6a07eec3e53878618494b9759fba91fedde27",
+      "committed": "2026-12-28",
+      "note": "Lens v7 is v6 with the 61 patterns whose document grew through the captures since v6 released again from their newest document (v6's lines kept where the document still says them, new lines only for what it added), the owner's published one-liners under their patterns, and a manual for agents after the manual for people; everything else is v6, byte for byte.",
+      "proof_sha256": "655cf467d55e9bc1cfb109ed5c448bc12f275eb4253efaec5fc3446b7d2574f1",
+      "record_file": "https://proofbridge.nl/proof/record-ux-lens-v7.md",
+      "record_file_sha256": "38a56d67ce9ffbf138297ec4004ab13248f1c08d56c6ea2030bac47991fbf6ca",
+      "nostr_article": "pending: to be posted from the key above",
+      "bitcoin_timestamp": "pending: OpenTimestamps proof of the record file"
     }
   ],
   "how_to_check": "https://proofbridge.nl/proof/"
