@@ -52,7 +52,7 @@
         "ots": "https://proofbridge.nl/proof/record-ux-lens-v5.md.ots",
         "stamped_sha256": "302b3553ceabe5555f45817af879c19c1e4501373ea89183272b3cef460997b3",
         "made": "2026-12-06",
-        "state": "submitted to OpenTimestamps calendars; anchored in a Bitcoin block within hours; the .ots here is the first form and is upgraded once anchored",
+        "state": "anchored: Bitcoin block 979011 attests the record (earliest of the attestations in the .ots); upgraded 2026-12-28",
         "check": "opentimestamps.org: drop the record file and this .ots"
       }
     },
@@ -96,7 +96,13 @@
         "recorded": "2026-12-28",
         "kind": 30023
       },
-      "bitcoin_timestamp": "pending: OpenTimestamps proof of the record file"
+      "bitcoin_timestamp": {
+        "ots": "https://proofbridge.nl/proof/record-ux-lens-v7.md.ots",
+        "stamped_sha256": "38a56d67ce9ffbf138297ec4004ab13248f1c08d56c6ea2030bac47991fbf6ca",
+        "made": "2026-12-28",
+        "state": "submitted to OpenTimestamps calendars; anchored in a Bitcoin block within hours; the .ots here is the first form and is upgraded once anchored",
+        "check": "opentimestamps.org: drop the record file and this .ots"
+      }
     }
   ],
   "how_to_check": "https://proofbridge.nl/proof/"

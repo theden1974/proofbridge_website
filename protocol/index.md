@@ -48,9 +48,9 @@ It does not prove that the knowledge is right. It proves what it is, who stands 
 | Version | Committed | Fingerprint | Served | Signed | Bitcoin timestamp |
 |---|---|---|---|---|---|
 | v4 | 2026-11-25 | `a89b7355868ec4449f1b10ac3be4453aec067b7a04adea7fdf09757eeb8f165f` | held | 2026-11-29 | Bitcoin block 978121 |
-| v5 | 2026-12-03 | `e6b9dc42dfb6657e8856f7ad7ca7d68ba5ef47b4e213bf0bf9723ee60b0ad394` | held | 2026-12-06 | stamped, waiting for its Bitcoin block |
+| v5 | 2026-12-03 | `e6b9dc42dfb6657e8856f7ad7ca7d68ba5ef47b4e213bf0bf9723ee60b0ad394` | held | 2026-12-06 | Bitcoin block 979011 |
 | v6 | 2026-12-05 | `42b4a0aa294aa592795e96b209b6a07eec3e53878618494b9759fba91fedde27` | held | 2026-12-05 | Bitcoin block 978939 |
-| v7 | 2026-12-28 | `d6cc01013ef42e98e1f9a486a26e3a1eb430067fc4decfa16501d5aa579b3e2c` | served now |  | not yet |
+| v7 | 2026-12-28 | `d6cc01013ef42e98e1f9a486a26e3a1eb430067fc4decfa16501d5aa579b3e2c` | served now |  | stamped, waiting for its Bitcoin block |
 
 ## Where the comparison stops
 
