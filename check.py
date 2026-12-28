@@ -233,7 +233,9 @@ def check_repo(R, rep, mempool=None, live=None):
                     try:
                         page = fetch('https://njump.me/' + na['naddr'])
                         has = r['about_sha256'] in page
-                        ok = ok and has; ev += ', article ' + ('holds' if has else 'does NOT hold') + ' the fingerprint'
+                        # the viewer sometimes answers with an empty shell (seen from GitHub's runner, 2026-12-28): only a page that shows the article can fail this
+                        if has or 'Knowledge record' in page: ok = ok and has; ev += ', article ' + ('holds' if has else 'does NOT hold') + ' the fingerprint'
+                        else: ev += ', article not shown by the viewer this time (not checked)'
                     except Exception as x: ev += f', article not readable ({str(x)[:60]})'
                 rep.add('C05', 'REFLECT', f'{v}: signed by his key, kind 30023', 'PASS' if ok else 'FAIL', ev)
             except Exception as x: rep.add('C05', 'REFLECT', f'{v}: signed', 'FAIL', f'naddr: {x}')
@@ -303,7 +305,10 @@ def check_live(R, rep, ci=False, address=None):
         # C09 what the site says is served
         sn = find_key(R['contract'], 'served_now') or {}
         ok = sn.get('sha256') == newest.get('fingerprint')
-        rep.add('C09', 'REFLECT', 'served_now on the site equals what the door serves', 'PASS' if ok else 'FAIL', f"site {sn.get('package')} {str(sn.get('sha256'))[:8]}, door {newest.get('version')} {str(newest.get('fingerprint'))[:8]}")
+        # between the commitment and the seal the site already names the new version while the door still serves the one before: a release under way, not an untruth that stays
+        under_way = (not ok) and sn.get('sha256') == last.get('sha256') and notheld == [last.get('version')]
+        rep.add('C09', 'REFLECT', 'served_now on the site equals what the door serves', 'PASS' if ok else 'WARN' if under_way else 'FAIL',
+                f"site {sn.get('package')} {str(sn.get('sha256'))[:8]}, door {newest.get('version')} {str(newest.get('fingerprint'))[:8]}" + (' (release under way: committed, not sealed yet)' if under_way else ''))
         # C11b the door's own rule sentence follows its lag
         lag = int(R['vars'].get('FREE_LAG', '1') or 1)
         rule = vv.get('rule', '')
